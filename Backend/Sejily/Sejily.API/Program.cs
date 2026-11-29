@@ -171,9 +171,9 @@ public class Program
         // Home banner: pending access requests of the logged-in user and their dependents
         builder.Services.AddScoped<Sejily.API.Services.Home.IHomeBannerQueries,
             Sejily.API.Services.Home.HomeBannerQueries>();
-        // TEMPORARY: shows full patient names to doctors. Replace with the real name masker before release.
+        // Patient names shown to doctors are masked (first name + first letter of the others)
         builder.Services.AddScoped<Sejily.API.Services.Notifications.INameMasker,
-            Sejily.API.Services.Notifications.PassThroughNameMasker>();
+            Sejily.API.Services.Notifications.NameMasker>();
         // Reading notifications (list, count, read, delete)
         builder.Services.AddScoped<Sejily.API.Services.Notifications.NotificationComposer>();
         builder.Services.AddScoped<Sejily.API.Services.Notifications.INotificationQueries,
@@ -206,25 +206,14 @@ public class Program
         }
         // 7. Build the application
 
-
-        builder.Services.AddCors(options =>
-        {
-            options.AddPolicy("FrontendPolicy", policy =>
-            {
-                policy
-                    .WithOrigins("http://localhost:3000")
-                    .AllowAnyHeader()
-                    .AllowAnyMethod();
-            });
-        });
-
         builder.Services.AddCors(options =>
         {
             options.AddPolicy("Frontend", policy =>
                 policy.WithOrigins(
+                        "http://localhost:3000",
                         "https://sejilly.github.io")
-                      .WithHeaders("Content-Type", "Authorization")
-                      .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE"));
+                      .AllowAnyHeader()
+                      .AllowAnyMethod());
         });
 
         builder.Services
@@ -259,7 +248,7 @@ public class Program
         }
 
         app.UseHttpsRedirection();
-        
+
         app.UseRouting();
 
         app.UseCors("Frontend");
@@ -274,7 +263,7 @@ public class Program
         app.MapControllers();
 
         //clean the mobile requestid registration records
-       
+
         // 9. Run the application
 
         app.Run();
