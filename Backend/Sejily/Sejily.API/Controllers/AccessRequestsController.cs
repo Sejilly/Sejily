@@ -18,6 +18,8 @@ namespace Sejily.API.Controllers;
 [Route("api/access-requests")]
 [Authorize]
 public sealed class AccessRequestsController(
+    SejilyDbContext db,
+    IClock clock,
     IGuardianshipService guardianship,
     ICommandHandler<AcceptAccessRequest> accept,
     ICommandHandler<RejectAccessRequest> reject,
@@ -26,6 +28,42 @@ public sealed class AccessRequestsController(
     ICommandHandler<ExtendAccess> extend,
     ICommandHandler<CloseAccessByDoctor> closeByDoctor) : ControllerBase
 {
+    // GET api/access-requests/patient
+    // Includes requests for the active account. A guardian must switch into a
+    // verified dependent account first, exactly like the existing F2.3 flow.
+    [HttpGet("patient")]
+    [Authorize(Policy = "PatientOnly")]
+    public async Task<IActionResult> ListForPatient(CancellationToken cancellationToken)
+    {
+        var actor = await GetPatientActorAsync(cancellationToken);
+        var patientId = User.GetActiveUserId();
+        if (actor is null || patientId is null) return Forbid();
+
+        var now = clock.UtcNow;
+        var requests = await RequestsWithDetails()
+            .AsNoTracking()
+            .Where(request => request.RecipientPatientId == patientId.Value)
+            .OrderByDescending(request => request.SentAt)
+            .ToListAsync(cancellationToken);
+
+        return Ok(requests.Select(request => ToPatientResponse(request, now)));
+    }
+
+    // GET api/access-requests/patient/{requestId}
+    [HttpGet("patient/{requestId:int}")]
+    [Authorize(Policy = "PatientOnly")]
+    public async Task<IActionResult> GetForPatient(int requestId, CancellationToken cancellationToken)
+    {
+        var actor = await GetPatientActorAsync(cancellationToken);
+        var patientId = User.GetActiveUserId();
+        if (actor is null || patientId is null) return Forbid();
+
+        var request = await RequestsWithDetails().AsNoTracking()
+            .SingleOrDefaultAsync(candidate => candidate.RequestId == requestId &&
+                                               candidate.RecipientPatientId == patientId.Value,
+                cancellationToken);
+        return request is null ? NotFound() : Ok(ToPatientResponse(request, clock.UtcNow));
+    }
 
     // POST api/access-requests/patient/{requestId}/accept
     [HttpPost("patient/{requestId:int}/accept")]
@@ -103,6 +141,40 @@ public sealed class AccessRequestsController(
             "Access end date extended.");
     }
 
+    // GET api/access-requests/doctor
+    [HttpGet("doctor")]
+    [Authorize(Policy = "VerifiedDoctor")]
+    public async Task<IActionResult> ListForDoctor(CancellationToken cancellationToken)
+    {
+        var doctorId = User.GetActiveUserId();
+        if (doctorId is null) return Unauthorized();
+
+        var now = clock.UtcNow;
+        var requests = await RequestsWithDetails()
+            .AsNoTracking()
+            .Where(request => request.DoctorId == doctorId.Value)
+            .OrderByDescending(request => request.SentAt)
+            .ToListAsync(cancellationToken);
+
+        return Ok(requests.Select(request => ToDoctorResponse(request, now)));
+    }
+
+    // GET api/access-requests/doctor/{requestId}
+    // Deliberately exposes no medical record information. It is only the F6.10
+    // access state used by the doctor before attempting a protected F5 operation.
+    [HttpGet("doctor/{requestId:int}")]
+    [Authorize(Policy = "VerifiedDoctor")]
+    public async Task<IActionResult> GetForDoctor(int requestId, CancellationToken cancellationToken)
+    {
+        var doctorId = User.GetActiveUserId();
+        if (doctorId is null) return Unauthorized();
+
+        var request = await RequestsWithDetails().AsNoTracking()
+            .SingleOrDefaultAsync(candidate => candidate.RequestId == requestId && candidate.DoctorId == doctorId.Value,
+                cancellationToken);
+        return request is null ? NotFound() : Ok(ToDoctorResponse(request, clock.UtcNow));
+    }
+
     // POST api/access-requests/doctor/{requestId}/close
     [HttpPost("doctor/{requestId:int}/close")]
     [Authorize(Policy = "VerifiedDoctor")]
@@ -118,6 +190,14 @@ public sealed class AccessRequestsController(
             requestId,
             "Access closed.");
     }
+
+    private IQueryable<AccessRequest> RequestsWithDetails() => db.AccessRequests
+        .Include(request => request.Access)
+        .Include(request => request.Doctor)
+        .ThenInclude(doctor => doctor.User)
+        .Include(request => request.Workplace)
+        .Include(request => request.RecipientPatient)
+        .ThenInclude(patient => patient.User);
 
     private async Task<ActingContext?> GetPatientActorAsync(CancellationToken cancellationToken)
     {
@@ -161,4 +241,80 @@ public sealed class AccessRequestsController(
         statusCode: StatusCodes.Status400BadRequest,
         title: "Confirmation required",
         detail: "Set confirmed to true after the user confirms this action.");
+
+    private static PatientAccessRequestResponse ToPatientResponse(AccessRequest request, DateTimeOffset now)
+    {
+        var status = request.GetEffectiveStatus(now);
+        var access = request.Access;
+        var rejectionUndoUntil = request.RejectionRequestedAt?.AddSeconds(AccessRequest.RejectionUndoSeconds);
+        var pending = status == AccessRequestStatus.Pending;
+        var active = status == AccessRequestStatus.Active;
+        return new PatientAccessRequestResponse(
+            request.RequestId,
+            status,
+            request.AccessType,
+            request.SentAt,
+            request.SentAt.AddHours(AccessRequest.RequestLifetimeHours),
+            rejectionUndoUntil,
+            access?.ValidityType,
+            access?.StartAt,
+            access?.ExpiresAt,
+            access?.ClosedAt,
+            pending && request.RejectionRequestedAt is null,
+            pending && request.RejectionRequestedAt is null,
+            pending && request.RejectionRequestedAt is not null,
+            active,
+            active && request.AccessType != AccessType.Emergency &&
+                (access?.ValidityType is AccessValidityType.TreatmentDuration or AccessValidityType.Custom),
+            new DoctorAccessRequestPartyResponse(request.DoctorId, request.Doctor.User.FullName, request.Doctor.Specialization),
+            new WorkplaceAccessRequestResponse(request.WorkplaceId, request.Workplace.Name));
+    }
+
+    private static DoctorAccessRequestResponse ToDoctorResponse(AccessRequest request, DateTimeOffset now)
+    {
+        var status = request.GetEffectiveStatus(now);
+        var access = request.Access;
+        return new DoctorAccessRequestResponse(
+            request.RequestId,
+            DoctorDisplayStatus(status),
+            request.AccessType,
+            request.SentAt,
+            request.SentAt.AddHours(AccessRequest.RequestLifetimeHours),
+            access?.ValidityType,
+            access?.StartAt,
+            access?.ExpiresAt,
+            access?.ClosedAt,
+            status == AccessRequestStatus.Active,
+            request.IsAccessAllowed(now),
+            MaskName(request.RecipientPatient.User.FullName),
+            LastFour(request.RecipientPatient.User.NationalID),
+            new WorkplaceAccessRequestResponse(request.WorkplaceId, request.Workplace.Name));
+    }
+
+    // Keeps the doctor-facing wording intentionally coarse: rejected and
+    // request-expired requests are both "not accepted", while any terminated
+    // grant is simply "ended". The raw patient-side decision is intentionally
+    // not included in a doctor response.
+    private static string DoctorDisplayStatus(AccessRequestStatus status) => status switch
+    {
+        AccessRequestStatus.Pending => "Pending",
+        AccessRequestStatus.Active => "Active",
+        AccessRequestStatus.Closed or AccessRequestStatus.AccessExpired => "Ended",
+        AccessRequestStatus.Rejected or AccessRequestStatus.RequestExpired => "NotAccepted",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
+    private static string MaskName(string fullName)
+    {
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => "***",
+            1 => $"{parts[0]} ***",
+            _ => string.Join(' ', parts.Select((part, index) => index == 0 ? part : $"{part[0]}***"))
+        };
+    }
+
+    private static string LastFour(string nationalId) =>
+        nationalId.Length <= 4 ? nationalId : nationalId[^4..];
 }
