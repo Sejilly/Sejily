@@ -19,5 +19,49 @@ public class DoctorWorkplaceConfiguration : IEntityTypeConfiguration<DoctorWorkp
             .WithMany(w => w.Doctors)
             .HasForeignKey(dw => dw.WorkplaceId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasData(
+            new DoctorWorkplace
+            {
+                DoctorId = 9001,
+                WorkplaceId = 9101,
+                JoinedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                IsPrimary = true
+            },
+            new DoctorWorkplace
+            {
+                DoctorId = 9001,
+                WorkplaceId = 9102,
+                JoinedAt = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc),
+                IsPrimary = false
+            },
+            new DoctorWorkplace
+            {
+                DoctorId = 9003,
+                WorkplaceId = 9103,
+                JoinedAt = new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc),
+                IsPrimary = true
+            },
+            new DoctorWorkplace
+            {
+                DoctorId = 9003,
+                WorkplaceId = 9101,
+                JoinedAt = new DateTime(2026, 2, 5, 0, 0, 0, DateTimeKind.Utc),
+                IsPrimary = false
+            },
+            new DoctorWorkplace
+            {
+                DoctorId = 9004,
+                WorkplaceId = 9104,
+                JoinedAt = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
+                IsPrimary = true
+            },
+            new DoctorWorkplace
+            {
+                DoctorId = 9004,
+                WorkplaceId = 9102,
+                JoinedAt = new DateTime(2026, 2, 10, 0, 0, 0, DateTimeKind.Utc),
+                IsPrimary = false
+            });
     }
 }
