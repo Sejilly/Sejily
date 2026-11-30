@@ -18,8 +18,6 @@ namespace Sejily.API.Controllers;
 [Route("api/access-requests")]
 [Authorize]
 public sealed class AccessRequestsController(
-    SejilyDbContext db,
-    IClock clock,
     IGuardianshipService guardianship,
     ICommandHandler<AcceptAccessRequest> accept,
     ICommandHandler<RejectAccessRequest> reject,
