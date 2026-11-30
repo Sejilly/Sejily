@@ -32,5 +32,34 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .WithOne(u => u.Doctor)
             .HasForeignKey<Doctor>(d => d.UserId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasData(
+            new Doctor
+            {
+                UserId = 9001,
+                SyndicateCardNumber = "SYN-SEED-9001",
+                MedicalLicenseNumber = "LIC-SEED-9001",
+                Specialization = "Internal Medicine",
+                IsVerified = true,
+                VerifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Doctor
+            {
+                UserId = 9003,
+                SyndicateCardNumber = "SYN-SEED-9003",
+                MedicalLicenseNumber = "LIC-SEED-9003",
+                Specialization = "Pediatrics",
+                IsVerified = true,
+                VerifiedAt = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Doctor
+            {
+                UserId = 9004,
+                SyndicateCardNumber = "SYN-SEED-9004",
+                MedicalLicenseNumber = "LIC-SEED-9004",
+                Specialization = "Cardiology",
+                IsVerified = true,
+                VerifiedAt = new DateTime(2026, 1, 3, 0, 0, 0, DateTimeKind.Utc)
+            });
     }
 }

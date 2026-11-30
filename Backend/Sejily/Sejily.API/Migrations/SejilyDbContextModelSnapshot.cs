@@ -544,6 +544,35 @@ namespace Sejily.API.Migrations
                         .IsUnique();
 
                     b.ToTable("Doctors");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 9001,
+                            IsVerified = true,
+                            MedicalLicenseNumber = "LIC-SEED-9001",
+                            Specialization = "Internal Medicine",
+                            SyndicateCardNumber = "SYN-SEED-9001",
+                            VerifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            UserId = 9003,
+                            IsVerified = true,
+                            MedicalLicenseNumber = "LIC-SEED-9003",
+                            Specialization = "Pediatrics",
+                            SyndicateCardNumber = "SYN-SEED-9003",
+                            VerifiedAt = new DateTime(2026, 1, 2, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            UserId = 9004,
+                            IsVerified = true,
+                            MedicalLicenseNumber = "LIC-SEED-9004",
+                            Specialization = "Cardiology",
+                            SyndicateCardNumber = "SYN-SEED-9004",
+                            VerifiedAt = new DateTime(2026, 1, 3, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.DoctorWorkplace", b =>
@@ -565,6 +594,50 @@ namespace Sejily.API.Migrations
                     b.HasIndex("WorkplaceId");
 
                     b.ToTable("DoctorWorkplace");
+
+                    b.HasData(
+                        new
+                        {
+                            DoctorId = 9001,
+                            WorkplaceId = 9101,
+                            IsPrimary = true,
+                            JoinedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            DoctorId = 9001,
+                            WorkplaceId = 9102,
+                            IsPrimary = false,
+                            JoinedAt = new DateTime(2026, 2, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            DoctorId = 9003,
+                            WorkplaceId = 9103,
+                            IsPrimary = true,
+                            JoinedAt = new DateTime(2026, 1, 5, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            DoctorId = 9003,
+                            WorkplaceId = 9101,
+                            IsPrimary = false,
+                            JoinedAt = new DateTime(2026, 2, 5, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            DoctorId = 9004,
+                            WorkplaceId = 9104,
+                            IsPrimary = true,
+                            JoinedAt = new DateTime(2026, 1, 10, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            DoctorId = 9004,
+                            WorkplaceId = 9102,
+                            IsPrimary = false,
+                            JoinedAt = new DateTime(2026, 2, 10, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.EmergencyReview", b =>
@@ -871,6 +944,36 @@ namespace Sejily.API.Migrations
                         .HasFilter("[HealthCardNumber] IS NOT NULL");
 
                     b.ToTable("Patients");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 9002,
+                            BloodType = 6,
+                            HealthCardNumber = "HC-SEED-9002",
+                            PatientEntryMedications = "[]"
+                        },
+                        new
+                        {
+                            UserId = 9005,
+                            BloodType = 0,
+                            HealthCardNumber = "HC-SEED-9005",
+                            PatientEntryMedications = "[]"
+                        },
+                        new
+                        {
+                            UserId = 9006,
+                            BloodType = 3,
+                            HealthCardNumber = "HC-SEED-9006",
+                            PatientEntryMedications = "[]"
+                        },
+                        new
+                        {
+                            UserId = 9007,
+                            BloodType = 4,
+                            HealthCardNumber = "HC-SEED-9007",
+                            PatientEntryMedications = "[]"
+                        });
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.PatientDisease", b =>
@@ -1092,6 +1195,162 @@ namespace Sejily.API.Migrations
                         .IsUnique();
 
                     b.ToTable("AspNetUsers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 9001,
+                            AccessFailedCount = 0,
+                            AccountType = 1,
+                            Address = "12 Nile Street, Cairo",
+                            ConcurrencyStamp = "seed-doctor-concurrency-stamp-v1",
+                            DateOfBirth = new DateTime(1990, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "seed.doctor@sejily.local",
+                            EmailConfirmed = true,
+                            FullName = "Dr. Karim Hassan",
+                            LockoutEnabled = false,
+                            NationalID = "29001011234567",
+                            NormalizedEmail = "SEED.DOCTOR@SEJILY.LOCAL",
+                            NormalizedUserName = "SEED.DOCTOR",
+                            PasswordHash = "AQAAAAIAAYagAAAAEPCoH/HUgewsH4OxDfnnSLAyEBcAbdewqKdT2OgR12y/mpBYF/XYXLhWyoIqYg9Mjw==",
+                            PhoneNumber = "01012345678",
+                            PhoneNumberConfirmed = true,
+                            SecurityStamp = "seed-doctor-security-stamp-v1",
+                            TwoFactorEnabled = false,
+                            UserName = "seed.doctor"
+                        },
+                        new
+                        {
+                            Id = 9002,
+                            AccessFailedCount = 0,
+                            AccountType = 0,
+                            Address = "25 Tahrir Street, Cairo",
+                            ConcurrencyStamp = "seed-patient-concurrency-stamp-v1",
+                            DateOfBirth = new DateTime(1998, 2, 2, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "seed.patient@sejily.local",
+                            EmailConfirmed = true,
+                            FullName = "Mona Ali",
+                            LockoutEnabled = false,
+                            NationalID = "29802021234567",
+                            NormalizedEmail = "SEED.PATIENT@SEJILY.LOCAL",
+                            NormalizedUserName = "SEED.PATIENT",
+                            PasswordHash = "AQAAAAIAAYagAAAAEPCoH/HUgewsH4OxDfnnSLAyEBcAbdewqKdT2OgR12y/mpBYF/XYXLhWyoIqYg9Mjw==",
+                            PhoneNumber = "01112345678",
+                            PhoneNumberConfirmed = true,
+                            SecurityStamp = "seed-patient-security-stamp-v1",
+                            TwoFactorEnabled = false,
+                            UserName = "seed.patient"
+                        },
+                        new
+                        {
+                            Id = 9003,
+                            AccessFailedCount = 0,
+                            AccountType = 1,
+                            Address = "15 El Merghany Street, Heliopolis",
+                            ConcurrencyStamp = "seed-doctor-sara-concurrency-stamp-v1",
+                            DateOfBirth = new DateTime(1987, 3, 3, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "seed.doctor.sara@sejily.local",
+                            EmailConfirmed = true,
+                            FullName = "Dr. Sara Mostafa",
+                            LockoutEnabled = false,
+                            NationalID = "28703031234567",
+                            NormalizedEmail = "SEED.DOCTOR.SARA@SEJILY.LOCAL",
+                            NormalizedUserName = "SEED.DOCTOR.SARA",
+                            PasswordHash = "AQAAAAIAAYagAAAAEPCoH/HUgewsH4OxDfnnSLAyEBcAbdewqKdT2OgR12y/mpBYF/XYXLhWyoIqYg9Mjw==",
+                            PhoneNumber = "01212345678",
+                            PhoneNumberConfirmed = true,
+                            SecurityStamp = "seed-doctor-sara-security-stamp-v1",
+                            TwoFactorEnabled = false,
+                            UserName = "seed.doctor.sara"
+                        },
+                        new
+                        {
+                            Id = 9004,
+                            AccessFailedCount = 0,
+                            AccountType = 1,
+                            Address = "8 Lebanon Street, Mohandessin",
+                            ConcurrencyStamp = "seed-doctor-omar-concurrency-stamp-v1",
+                            DateOfBirth = new DateTime(1985, 4, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "seed.doctor.omar@sejily.local",
+                            EmailConfirmed = true,
+                            FullName = "Dr. Omar Nabil",
+                            LockoutEnabled = false,
+                            NationalID = "28504041234567",
+                            NormalizedEmail = "SEED.DOCTOR.OMAR@SEJILY.LOCAL",
+                            NormalizedUserName = "SEED.DOCTOR.OMAR",
+                            PasswordHash = "AQAAAAIAAYagAAAAEPCoH/HUgewsH4OxDfnnSLAyEBcAbdewqKdT2OgR12y/mpBYF/XYXLhWyoIqYg9Mjw==",
+                            PhoneNumber = "01512345678",
+                            PhoneNumberConfirmed = true,
+                            SecurityStamp = "seed-doctor-omar-security-stamp-v1",
+                            TwoFactorEnabled = false,
+                            UserName = "seed.doctor.omar"
+                        },
+                        new
+                        {
+                            Id = 9005,
+                            AccessFailedCount = 0,
+                            AccountType = 0,
+                            Address = "9 Mostafa El Nahas Street, Nasr City",
+                            ConcurrencyStamp = "seed-patient-youssef-concurrency-stamp-v1",
+                            DateOfBirth = new DateTime(1995, 5, 5, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "seed.patient.youssef@sejily.local",
+                            EmailConfirmed = true,
+                            FullName = "Youssef Adel",
+                            LockoutEnabled = false,
+                            NationalID = "29505051234567",
+                            NormalizedEmail = "SEED.PATIENT.YOUSSEF@SEJILY.LOCAL",
+                            NormalizedUserName = "SEED.PATIENT.YOUSSEF",
+                            PasswordHash = "AQAAAAIAAYagAAAAEPCoH/HUgewsH4OxDfnnSLAyEBcAbdewqKdT2OgR12y/mpBYF/XYXLhWyoIqYg9Mjw==",
+                            PhoneNumber = "01022345678",
+                            PhoneNumberConfirmed = true,
+                            SecurityStamp = "seed-patient-youssef-security-stamp-v1",
+                            TwoFactorEnabled = false,
+                            UserName = "seed.patient.youssef"
+                        },
+                        new
+                        {
+                            Id = 9006,
+                            AccessFailedCount = 0,
+                            AccountType = 0,
+                            Address = "14 Sudan Street, Dokki",
+                            ConcurrencyStamp = "seed-patient-nour-concurrency-stamp-v1",
+                            DateOfBirth = new DateTime(1996, 6, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "seed.patient.nour@sejily.local",
+                            EmailConfirmed = true,
+                            FullName = "Nour Khaled",
+                            LockoutEnabled = false,
+                            NationalID = "29606061234567",
+                            NormalizedEmail = "SEED.PATIENT.NOUR@SEJILY.LOCAL",
+                            NormalizedUserName = "SEED.PATIENT.NOUR",
+                            PasswordHash = "AQAAAAIAAYagAAAAEPCoH/HUgewsH4OxDfnnSLAyEBcAbdewqKdT2OgR12y/mpBYF/XYXLhWyoIqYg9Mjw==",
+                            PhoneNumber = "01122345678",
+                            PhoneNumberConfirmed = true,
+                            SecurityStamp = "seed-patient-nour-security-stamp-v1",
+                            TwoFactorEnabled = false,
+                            UserName = "seed.patient.nour"
+                        },
+                        new
+                        {
+                            Id = 9007,
+                            AccessFailedCount = 0,
+                            AccountType = 0,
+                            Address = "3 El Batal Ahmed Abdel Aziz Street, Mohandessin",
+                            ConcurrencyStamp = "seed-patient-layla-concurrency-stamp-v1",
+                            DateOfBirth = new DateTime(1997, 7, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "seed.patient.layla@sejily.local",
+                            EmailConfirmed = true,
+                            FullName = "Layla Samir",
+                            LockoutEnabled = false,
+                            NationalID = "29707071234567",
+                            NormalizedEmail = "SEED.PATIENT.LAYLA@SEJILY.LOCAL",
+                            NormalizedUserName = "SEED.PATIENT.LAYLA",
+                            PasswordHash = "AQAAAAIAAYagAAAAEPCoH/HUgewsH4OxDfnnSLAyEBcAbdewqKdT2OgR12y/mpBYF/XYXLhWyoIqYg9Mjw==",
+                            PhoneNumber = "01222345678",
+                            PhoneNumberConfirmed = true,
+                            SecurityStamp = "seed-patient-layla-security-stamp-v1",
+                            TwoFactorEnabled = false,
+                            UserName = "seed.patient.layla"
+                        });
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.Workplace", b =>
@@ -1124,6 +1383,40 @@ namespace Sejily.API.Migrations
                     b.HasKey("WorkplaceId");
 
                     b.ToTable("Workplaces");
+
+                    b.HasData(
+                        new
+                        {
+                            WorkplaceId = 9101,
+                            Address = "1 Kasr El Ainy Street, Cairo",
+                            LicenseNumber = "GOV-SEED-9101",
+                            Name = "Sejily General Hospital",
+                            Type = 1
+                        },
+                        new
+                        {
+                            WorkplaceId = 9102,
+                            Address = "20 Abbas El Akkad Street, Nasr City",
+                            LicenseNumber = "PRI-SEED-9102",
+                            Name = "Sejily Care Clinic",
+                            Type = 3
+                        },
+                        new
+                        {
+                            WorkplaceId = 9103,
+                            Address = "7 Mostafa Kamel Street, Heliopolis",
+                            LicenseNumber = "MED-SEED-9103",
+                            Name = "Sejily Children Medical Center",
+                            Type = 4
+                        },
+                        new
+                        {
+                            WorkplaceId = 9104,
+                            Address = "44 El Thawra Street, Heliopolis",
+                            LicenseNumber = "PRI-SEED-9104",
+                            Name = "Sejily Heart Clinic",
+                            Type = 3
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
@@ -1616,25 +1909,6 @@ namespace Sejily.API.Migrations
                     b.Navigation("Access");
 
                     b.Navigation("SupersededRequests");
-                });
-
-            modelBuilder.Entity("Sejily.API.Models.Entities.PatientFamilyDisease", b =>
-                {
-                    b.HasOne("Sejily.API.Models.Entities.Disease", "Disease")
-                        .WithMany()
-                        .HasForeignKey("DiseaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Sejily.API.Models.Entities.Patient", "Patient")
-                        .WithMany("FamilyDiseases")
-                        .HasForeignKey("PatientId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Disease");
-
-                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.Doctor", b =>
