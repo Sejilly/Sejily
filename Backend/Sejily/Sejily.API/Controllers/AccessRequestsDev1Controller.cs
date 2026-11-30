@@ -33,6 +33,35 @@ public class AccessRequestsDev1Controller : ControllerBase
         "أقر بأن هذه حالة طوارئ طبية تستدعي الوصول لسجل المريض دون موافقته المسبقة، وأن هذا الدخول سيتم تسجيله ومراجعته.";
 
 
+    // =========================================================
+    // 1. GET MY WORKPLACES
+    // Used to fill the workplace dropdown in step 1
+    // =========================================================
+
+    [HttpGet("my-workplaces")]
+    public async Task<IActionResult> GetMyWorkplaces()
+    {
+        var doctorResult = await GetVerifiedDoctorAsync();
+
+        if (doctorResult.Error != null)
+            return doctorResult.Error;
+
+        var doctor = doctorResult.Doctor!;
+
+        var workplaces = await _context.Set<DoctorWorkplace>()
+            .Where(dw => dw.DoctorId == doctor.UserId)
+            .Select(dw => new
+            {
+                dw.Workplace.WorkplaceId,     // for front to give it back
+                dw.Workplace.Name,
+                WorkplaceType = dw.Workplace.Type.ToString(),
+                dw.IsPrimary
+            })
+            .ToListAsync();
+
+        return Ok(workplaces);
+    }
+
 
     // =========================================================
     // 2. PREVIEW REQUEST
@@ -410,6 +439,372 @@ public class AccessRequestsDev1Controller : ControllerBase
     }
 
 
+
+    // =========================================================
+    // GET DOCTOR'S ACCESS REQUESTS
+    // =========================================================
+
+    [HttpGet("doctor-my-requests")]
+    public async Task<IActionResult> GetMyRequests(
+        [FromQuery] string status = "All",
+        [FromQuery] int? workplaceId = null,
+        [FromQuery] AccessType? accessType = null,
+        [FromQuery] DateTime? fromDate = null,
+       // [FromQuery] DateTime? toDate = null,
+        [FromQuery] string? patientName = null
+       )
+    {
+        // 1. Get the authenticated and verified doctor.
+        var doctorResult = await GetVerifiedDoctorAsync();
+
+        if (doctorResult.Error != null)
+            return doctorResult.Error;
+
+        var doctor = doctorResult.Doctor!;
+
+        // 2. Validate status filter.
+        var allowedStatuses = new[]
+        {
+        "All",
+        "Active",
+        "Pending",
+        "Expired",
+        "NotAccepted"
+    };
+
+        if (!allowedStatuses.Contains(
+            status,
+            StringComparer.OrdinalIgnoreCase))
+        {
+            return BadRequest(new
+            {
+                message = "Invalid status filter.",
+                allowedStatuses
+            });
+        }
+
+        status = status.Equals(
+            "All",
+            StringComparison.OrdinalIgnoreCase)
+            ? "All"
+            : allowedStatuses.First(s =>
+                s.Equals(status, StringComparison.OrdinalIgnoreCase));
+
+        // 3. Validate pagination.
+       
+        /*if (fromDate.HasValue &&
+            toDate.HasValue &&
+            fromDate.Value > toDate.Value)
+        {
+            return BadRequest(new
+            {
+                message = "fromDate cannot be greater than toDate."
+            });
+        }
+        */
+        var now = DateTime.UtcNow;
+
+        // 4. Get only requests sent by the logged-in doctor.
+        var query = _context.AccessRequests
+            .AsNoTracking()
+            .Where(r => r.DoctorId == doctor.UserId);
+
+        // 5. Apply optional filters.
+        /*if (workplaceId.HasValue)
+        {
+            query = query.Where(r =>
+                r.WorkplaceId == workplaceId.Value);
+        }
+
+        if (accessType.HasValue)
+        {
+            query = query.Where(r =>
+                r.AccessType == accessType.Value);
+        }
+
+        if (fromDate.HasValue)
+        {
+            query = query.Where(r =>
+                r.SentAt >= fromDate.Value);
+        }*/
+
+       /* if (toDate.HasValue)
+        {
+            query = query.Where(r =>
+                r.SentAt <= toDate.Value);
+        }*/
+
+       /* if (!string.IsNullOrWhiteSpace(patientName))
+        {
+            var search = patientName.Trim();
+
+            query = query.Where(r =>
+                r.RecipientPatient.User.FullName.Contains(search)); 
+        }*/
+
+        // 6. Load related data needed for the list.
+        var requests = await query
+        .Include(r => r.RecipientPatient)
+        .ThenInclude(p => p.User)
+        .Include(r => r.Workplace)
+        .Include(r => r.Access)
+        .ThenInclude(a => a.EmergencyReview)
+        .OrderByDescending(r => r.SentAt)
+        .ToListAsync();
+
+        // 7. Calculate the UI status for every request.
+        var items = requests.Select(r => new
+        {
+            Request = r,
+            Status = GetDoctorListStatus(r, now)
+        }).ToList();
+
+        // 8. Hide NotAccepted requests older than 3 months.
+        // Records remain in the database and Audit Log.
+        var archiveDate = now.AddMonths(-3);
+
+        items = items
+            .Where(x =>
+                x.Status != "NotAccepted" ||
+                x.Request.SentAt > archiveDate)
+            .ToList();
+
+        // 9. Calculate counts for the status tabs.
+        // Counts are calculated before applying the selected status.
+        var statusCounts = new
+        {
+            All = items.Count,
+
+            Active = items.Count(x =>
+                x.Status == "Active"),
+
+            Pending = items.Count(x =>
+                x.Status == "Pending"),
+
+            Expired = items.Count(x =>
+                x.Status == "Expired"),
+
+            NotAccepted = items.Count(x =>
+                x.Status == "NotAccepted")
+        };
+
+        // 10. Apply the selected status filter.
+        if (status != "All")
+        {
+            items = items
+                .Where(x => x.Status == status)
+                .ToList();
+        }
+
+        // 11. Keep the newest requests first.
+        items = items
+            .OrderByDescending(x => x.Request.SentAt)
+            .ToList();
+
+        var totalCount = items.Count;
+
+        // 12. Apply pagination.
+        var result = items
+            
+            .Select(x => new
+            {
+                RequestId = x.Request.RequestId,
+
+                PatientId = x.Request.RecipientPatientId,
+
+                PatientName = MaskName(
+                    x.Request.RecipientPatient.User.FullName),
+
+                MaskedNationalId = MaskNationalId(
+                    x.Request.RecipientPatient.User.NationalID),
+
+                WorkplaceId = x.Request.WorkplaceId,
+
+                WorkplaceName = x.Request.Workplace.Name,
+
+                SentAt = x.Request.SentAt,
+
+                AccessType = x.Request.AccessType.ToString(),
+
+                IsEmergency =
+                    x.Request.AccessType == AccessType.Emergency,
+
+                Status = x.Status,
+
+                StatusLabel = GetStatusLabel(x.Status),
+
+                // Relevant only for emergency requests.
+                PatientResponse =
+                x.Request.Access?.EmergencyReview?.PatientResponse?.ToString()
+            })
+            .ToList();
+
+        // 13. Return the list and tab counts.
+        return Ok(new
+        {
+            StatusCounts = statusCounts,
+
+            TotalCount = totalCount,
+
+            Requests = result
+        });
+    }
+
+    /// /////////////////////////show button/////////////////////
+    // =========================================================
+    // GET ACCESS REQUEST DETAILS
+    // Used when the doctor clicks the "View" button.
+    // =========================================================
+
+    [HttpGet("{requestId:int}")]
+    public async Task<IActionResult> GetRequestDetails(int requestId)
+    {
+        // 1. Get the authenticated and verified doctor.
+        var doctorResult = await GetVerifiedDoctorAsync();
+
+        if (doctorResult.Error != null)
+            return doctorResult.Error;
+
+        var doctor = doctorResult.Doctor!;
+
+        // 2. Find the requested record.
+        // Make sure it belongs to the logged-in doctor.
+        var request = await _context.AccessRequests
+            .AsNoTracking()
+
+            .Where(r =>
+                r.RequestId == requestId &&
+                r.DoctorId == doctor.UserId)
+
+            .Include(r => r.Doctor)
+                .ThenInclude(d => d.User)
+
+            .Include(r => r.RecipientPatient)
+                .ThenInclude(p => p.User)
+
+            .Include(r => r.Workplace)
+
+            .Include(r => r.Access)
+                .ThenInclude(a => a.EmergencyReview)
+
+            .FirstOrDefaultAsync();
+
+        // 3. Check whether the request exists.
+        if (request == null)
+        {
+            return NotFound(new
+            {
+                message = "Access request not found."
+            });
+        }
+
+        var now = DateTime.UtcNow;
+
+        // 4. Calculate the current request status.
+        var status = GetDoctorListStatus(request, now);
+
+        // 5. Return the request details.
+        return Ok(new
+        {
+            // Request information
+            RequestId = request.RequestId,
+
+            AccessType = request.AccessType.ToString(),
+
+            Status = status,
+            StatusLabel = GetStatusLabel(status),
+
+            SentAt = request.SentAt,
+
+            Decision = request.Decision?.ToString(),
+            DecidedAt = request.DecidedAt,
+
+            // Doctor information
+            Doctor = new
+            {
+                DoctorId = request.Doctor.UserId,
+
+                Name = request.Doctor.User.FullName,
+
+                Specialization = request.Doctor.Specialization
+            },
+
+            // Patient information
+            Patient = new
+            {
+                PatientId = request.RecipientPatient.UserId,
+
+                Name = MaskName(
+                    request.RecipientPatient.User.FullName),
+
+                NationalId = MaskNationalId(
+                    request.RecipientPatient.User.NationalID)
+            },
+
+            // Workplace information
+            Workplace = new
+            {
+                WorkplaceId = request.Workplace.WorkplaceId,
+
+                Name = request.Workplace.Name,
+
+                Type = request.Workplace.Type.ToString(),
+
+                Address = request.Workplace.Address
+            },
+
+            // Access information
+            Access = request.Access == null
+                ? null
+                : new
+                {
+                    AccessId = request.Access.AccessId,
+
+                    ValidityType =
+                        request.Access.ValidityType.ToString(),
+
+                    StartAt = request.Access.StartAt,
+
+                    ExpiresAt = request.Access.ExpiresAt,
+
+                    ClosedAt = request.Access.ClosedAt,
+
+                    IsClosed = request.Access.ClosedAt != null,
+
+                    IsExpired =
+                        request.Access.ExpiresAt.HasValue &&
+                        request.Access.ExpiresAt.Value <= now
+                },
+
+            // Emergency review information
+            EmergencyReview =
+                request.Access?.EmergencyReview == null
+                    ? null
+                    : new
+                    {
+                        DoctorDeclaredAt =
+                            request.Access.EmergencyReview.DoctorDeclaredAt,
+
+                        DeclarationVersion =
+                            request.Access.EmergencyReview.DeclarationVersion,
+
+                        DeclarationText =
+                            request.Access.EmergencyReview.DeclarationText,
+
+                        PatientResponse =
+                            request.Access.EmergencyReview.PatientResponse
+                                ?.ToString(),
+
+                        RespondedAt =
+                            request.Access.EmergencyReview.RespondedAt,
+
+                        EscalatedAt =
+                            request.Access.EmergencyReview.EscalatedAt
+                    }
+        });
+    }
+
+
     // =========================================================
     // HELPER METHODS
     // =========================================================
@@ -516,6 +911,95 @@ public class AccessRequestsDev1Controller : ControllerBase
         }
 
         return string.Join(" ", parts);
+    }
+
+    // =========================================================
+    // DETERMINE DOCTOR LIST STATUS
+    // =========================================================
+
+    private static string GetDoctorListStatus(
+        AccessRequest request,
+        DateTime now)
+    {
+        // An existing Access determines whether access is active
+        // or has ended.
+        if (request.Access != null)
+        {
+            if (request.Access.ClosedAt != null)
+                return "Expired";
+
+            if (request.Access.ExpiresAt.HasValue &&
+                request.Access.ExpiresAt.Value <= now)
+            {
+                return "Expired";
+            }
+
+            return "Active";
+        }
+
+        // A request replaced by another request is not accepted.
+        if (request.SupersededByRequestId != null)
+            return "NotAccepted";
+
+        // Rejection can be reversed during the 90-second period.
+        if (request.Decision == AccessDecision.Rejected)
+        {
+            if (request.DecidedAt.HasValue &&
+                now < request.DecidedAt.Value.AddSeconds(90))
+            {
+                return "Pending";
+            }
+
+            return "NotAccepted";
+        }
+
+        // A request with no decision is pending for 48 hours.
+        if (request.Decision == null)
+        {
+            if (now < request.SentAt.AddHours(48))
+                return "Pending";
+
+            return "NotAccepted";
+        }
+
+        // A request without an Access and without a pending state
+        // must not be treated as granting access.
+        return "NotAccepted";
+    }
+
+
+    // =========================================================
+    // STATUS LABELS
+    // =========================================================
+
+    private static string GetStatusLabel(string status)
+    {
+        return status switch
+        {
+            "Active" => "نشطة",
+            "Pending" => "معلقة",
+            "Expired" => "منتهية",
+            "NotAccepted" => "لم تُقبل",
+            _ => status
+        };
+    }
+
+
+    // =========================================================
+    // MASK NATIONAL ID
+    // Show only the last four digits.
+    // =========================================================
+
+    private static string MaskNationalId(string? nationalId)
+    {
+        if (string.IsNullOrWhiteSpace(nationalId))
+            return string.Empty;
+
+        if (nationalId.Length <= 4)
+            return new string('*', nationalId.Length);
+
+        return new string('*', nationalId.Length - 4)
+            + nationalId[^4..];
     }
 
 }
