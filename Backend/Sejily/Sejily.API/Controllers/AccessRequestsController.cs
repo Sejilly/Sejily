@@ -121,14 +121,6 @@ public sealed class AccessRequestsController(
             "Access closed.");
     }
 
-    private IQueryable<AccessRequest> RequestsWithDetails() => db.AccessRequests
-        .Include(request => request.Access)
-        .Include(request => request.Doctor)
-        .ThenInclude(doctor => doctor.User)
-        .Include(request => request.Workplace)
-        .Include(request => request.RecipientPatient)
-        .ThenInclude(patient => patient.User);
-
     private async Task<ActingContext?> GetPatientActorAsync(CancellationToken cancellationToken)
     {
         var activePatientId = User.GetActiveUserId();
@@ -171,31 +163,4 @@ public sealed class AccessRequestsController(
         statusCode: StatusCodes.Status400BadRequest,
         title: "Confirmation required",
         detail: "Set confirmed to true after the user confirms this action.");
-
-    // Keeps the doctor-facing wording intentionally coarse: rejected and
-    // request-expired requests are both "not accepted", while any terminated
-    // grant is simply "ended". The raw patient-side decision is intentionally
-    // not included in a doctor response.
-    private static string DoctorDisplayStatus(AccessRequestStatus status) => status switch
-    {
-        AccessRequestStatus.Pending => "Pending",
-        AccessRequestStatus.Active => "Active",
-        AccessRequestStatus.Closed or AccessRequestStatus.AccessExpired => "Ended",
-        AccessRequestStatus.Rejected or AccessRequestStatus.RequestExpired => "NotAccepted",
-        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
-    };
-
-    private static string MaskName(string fullName)
-    {
-        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return parts.Length switch
-        {
-            0 => "***",
-            1 => $"{parts[0]} ***",
-            _ => string.Join(' ', parts.Select((part, index) => index == 0 ? part : $"{part[0]}***"))
-        };
-    }
-
-    private static string LastFour(string nationalId) =>
-        nationalId.Length <= 4 ? nationalId : nationalId[^4..];
 }
