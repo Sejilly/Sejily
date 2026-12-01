@@ -20,7 +20,7 @@ messaging.onBackgroundMessage((payload) => {
   const d = payload.data || {};
   self.registration.showNotification(d.title || "سجلّي", {
     body: d.body || "",
-    icon: self.registration.scope + "favicon.ico", // keeps the basePath
+    icon: self.registration.scope + "favicon.ico",
     dir: "rtl",
     lang: "ar",
     data: d,
@@ -32,7 +32,7 @@ self.addEventListener("notificationclick", (event) => {
   const d = event.notification.data || {};
   const fcm = d.FCM_MSG && d.FCM_MSG.data ? d.FCM_MSG.data : {};
   const requestId = d.requestId || fcm.requestId;
-  const base = self.registration.scope; // ends with "/" and includes the basePath
+  const base = self.registration.scope;
   const url = base + "dashboard/access" + (requestId ? "?request=" + encodeURIComponent(requestId) : "");
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
