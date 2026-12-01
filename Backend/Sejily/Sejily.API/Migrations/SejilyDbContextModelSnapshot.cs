@@ -209,7 +209,7 @@ namespace Sejily.API.Migrations
                         {
                             t.HasCheckConstraint("CK_Accesses_Expiry_After_Start", "ExpiresAt IS NULL OR ExpiresAt > StartAt");
 
-                            t.HasCheckConstraint("CK_Accesses_Permanent_Expiry", "(ValidityType = 'Permanent' AND ExpiresAt IS NULL)\nOR\n(ValidityType <> 'Permanent' AND ExpiresAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Accesses_Permanent_Expiry", "(ValidityType = 'Permanent' AND ExpiresAt IS NULL)\r\nOR\r\n(ValidityType <> 'Permanent' AND ExpiresAt IS NOT NULL)");
                         });
                 });
 
@@ -327,7 +327,7 @@ namespace Sejily.API.Migrations
 
                     b.ToTable("AccessRequests", null, t =>
                         {
-                            t.HasCheckConstraint("CK_AccessRequests_Decision_DecidedAt", "(Decision IS NULL AND DecidedAt IS NULL)\nOR\n(Decision IS NOT NULL AND DecidedAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_AccessRequests_Decision_DecidedAt", "(Decision IS NULL AND DecidedAt IS NULL)\r\nOR\r\n(Decision IS NOT NULL AND DecidedAt IS NOT NULL)");
                         });
                 });
 
@@ -609,7 +609,7 @@ namespace Sejily.API.Migrations
 
                     b.ToTable("EmergencyReviews", null, t =>
                         {
-                            t.HasCheckConstraint("CK_EmergencyReviews_Response_RespondedAt", "(PatientResponse IS NULL AND RespondedAt IS NULL)\nOR\n(PatientResponse IS NOT NULL AND RespondedAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_EmergencyReviews_Response_RespondedAt", "(PatientResponse IS NULL AND RespondedAt IS NULL)\r\nOR\r\n(PatientResponse IS NOT NULL AND RespondedAt IS NOT NULL)");
                         });
                 });
 
@@ -1616,25 +1616,6 @@ namespace Sejily.API.Migrations
                     b.Navigation("Access");
 
                     b.Navigation("SupersededRequests");
-                });
-
-            modelBuilder.Entity("Sejily.API.Models.Entities.PatientFamilyDisease", b =>
-                {
-                    b.HasOne("Sejily.API.Models.Entities.Disease", "Disease")
-                        .WithMany()
-                        .HasForeignKey("DiseaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Sejily.API.Models.Entities.Patient", "Patient")
-                        .WithMany("FamilyDiseases")
-                        .HasForeignKey("PatientId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Disease");
-
-                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.Doctor", b =>
