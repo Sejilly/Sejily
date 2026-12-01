@@ -26,7 +26,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const collapsed = userCollapsed ?? compact;
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // لما الشاشة تكبر لـ lg اقفل قائمة الموبايل
   useEffect(() => {
   const mediaQuery = window.matchMedia("(min-width: 1024px)");
 
