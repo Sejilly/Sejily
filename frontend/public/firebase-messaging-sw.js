@@ -1,8 +1,6 @@
-/* Firebase Cloud Messaging service worker: shows push notifications while the site is closed/in the background. */
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-// Take over immediately on update instead of staying "installed / waiting" until every tab is closed.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
