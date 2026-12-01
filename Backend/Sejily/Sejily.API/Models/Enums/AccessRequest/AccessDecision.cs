@@ -3,6 +3,7 @@
     public enum AccessDecision
     {
         Accepted = 1,
-        Rejected = 2
+        Rejected = 2,
+        Closed=3
     }
 }

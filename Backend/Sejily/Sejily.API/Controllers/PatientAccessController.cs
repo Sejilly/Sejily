@@ -524,7 +524,8 @@ public class PatientAccessController : ControllerBase
 
         if (request.SupersededByRequestId != null)
         {
-            return ("Superseded", "تم استبدال الطلب بطلب أحدث");
+          //  return ("Superseded", "تم استبدال الطلب بطلب أحدث");
+            return ("Expired", "تم استبدال الطلب بطلب أحدث");
         }
 
 
@@ -539,7 +540,7 @@ public class PatientAccessController : ControllerBase
                 return ("Pending", "رفضته - متاح التراجع");
             }
 
-            return ("Expired", "رفضته");
+            return ("NotAccepted", "رفضته");
         }
 
 

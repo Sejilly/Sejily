@@ -125,7 +125,8 @@ public class AccessRequestsDev1Controller : ControllerBase
             .Select(u => new
             {
                 PatientId = u.Id,
-                u.FullName
+                u.FullName,
+                userName= u.NationalID,
             })
             .FirstOrDefaultAsync();
 
@@ -137,7 +138,7 @@ public class AccessRequestsDev1Controller : ControllerBase
             });
         }
 
-        if (patient.PatientId == doctor.UserId)
+        if (patient.userName == doctor.User.NationalID)
         {
             return BadRequest(new
             {
@@ -378,6 +379,7 @@ public class AccessRequestsDev1Controller : ControllerBase
         {
             oldRequest.SupersededByRequestId =
                 emergencyRequest.RequestId;
+
         }
 
         var access = new Access
@@ -926,7 +928,8 @@ public class AccessRequestsDev1Controller : ControllerBase
         if (request.Access != null)
         {
             if (request.Access.ClosedAt != null)
-                return "Expired";
+                // return "Expired";
+                return "Closed";
 
             if (request.Access.ExpiresAt.HasValue &&
                 request.Access.ExpiresAt.Value <= now)
@@ -937,10 +940,10 @@ public class AccessRequestsDev1Controller : ControllerBase
             return "Active";
         }
 
-        // A request replaced by another request is not accepted.
+        // A request replaced by another request is Closed //Expired // not accepted.
         if (request.SupersededByRequestId != null)
-            return "NotAccepted";
-
+            // return "Expired ";
+            return "Closed";
         // Rejection can be reversed during the 90-second period.
         if (request.Decision == AccessDecision.Rejected)
         {
@@ -959,7 +962,8 @@ public class AccessRequestsDev1Controller : ControllerBase
             if (now < request.SentAt.AddHours(48))
                 return "Pending";
 
-            return "NotAccepted";
+            // return "NotAccepted";
+            return "Expired ,no response";
         }
 
         // A request without an Access and without a pending state
