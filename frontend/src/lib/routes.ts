@@ -6,4 +6,6 @@ export const ROUTES = {
     resetPassword: "/reset-password",
     dashboard: "/dashboard",
     access: "/dashboard/access",
+    newTests:"/lab-results/new-tests",
+    labResults:"/lab-results",
 } as const;
