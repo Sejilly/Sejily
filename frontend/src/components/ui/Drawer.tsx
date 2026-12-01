@@ -10,23 +10,18 @@ type Props = {
   badge?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-  /** Rendered on top of the drawer content (e.g. confirmation sheet) */
   overlay?: ReactNode;
   locked?: boolean;
 };
 
-/** Side panel that slides in from the physical right edge, as in the design. */
 export function Drawer({ open, onClose, title, badge, children, footer, overlay, locked }: Props) {
   const ref = useRef<HTMLElement>(null);
 
-  // Always call the latest onClose/locked without re-running the effects below.
   const latest = useRef({ onClose, locked });
   useEffect(() => {
     latest.current = { onClose, locked };
   });
 
-  // Scroll lock + initial focus: only when opening, NOT on every re-render
-  // (otherwise typing in an input would steal focus back to the panel).
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -49,8 +44,13 @@ export function Drawer({ open, onClose, title, badge, children, footer, overlay,
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50">
-      <div className="sj-fade-in absolute inset-0 bg-ink/40" onClick={() => !locked && onClose()} aria-hidden />
+    <div dir="ltr" className="fixed inset-0 z-50 flex items-center justify-end">
+      <div
+        className="sj-fade-in absolute inset-0 bg-ink/40"
+        onClick={() => !locked && onClose()}
+        aria-hidden
+      />
+
       <aside
         ref={ref}
         role="dialog"
@@ -58,25 +58,37 @@ export function Drawer({ open, onClose, title, badge, children, footer, overlay,
         aria-labelledby="drawer-title"
         tabIndex={-1}
         dir="rtl"
-        className="sj-drawer-in absolute inset-y-0 right-0 flex h-dvh w-full max-w-100 flex-col overflow-hidden bg-white shadow-2xl outline-none"
+        className="sj-drawer-in relative z-10 flex h-dvh w-full flex-col gap-8 overflow-hidden bg-white px-5 py-6 shadow-[0_0_200px_rgba(0,0,0,0.45)] outline-none sm:max-w-[486px] sm:gap-16 sm:px-8 sm:py-16"
       >
-        <header className="flex items-center justify-between gap-3 px-5 pt-6 pb-4">
-          <div className="flex items-center gap-3 ">
-            <h2 id="drawer-title" className="text-xl font-semibold text-black">{title}</h2>
-            {badge}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={locked}
-            aria-label="إغلاق"
-            className="rounded-md p-1 text-secondary hover:bg-surface disabled:opacity-50"
-          >
-            <CloseIcon className="size-5" />
-          </button>
-        </header>
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">{children}</div>
-        {footer && <footer className="space-y-3 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{footer}</footer>}
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-8 overflow-y-auto overscroll-contain">
+          <header className="flex w-full shrink-0 items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <h2 id="drawer-title" className="whitespace-nowrap text-xl font-semibold leading-7 text-black">
+                {title}
+              </h2>
+              {badge}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={locked}
+              aria-label="إغلاق"
+              className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-secondary hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CloseIcon className="size-6" />
+            </button>
+          </header>
+
+          <div className="w-full shrink-0">{children}</div>
+        </div>
+
+        {footer && (
+          <footer className="flex w-full shrink-0 flex-col gap-4">
+            {footer}
+          </footer>
+        )}
+
         {overlay}
       </aside>
     </div>

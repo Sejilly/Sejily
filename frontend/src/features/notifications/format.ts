@@ -1,32 +1,5 @@
-import type { AppNotification, NotificationKind } from "./types";
+import type { AppNotification } from "./types";
 
-export const NOTIFICATION_COPY: Record<
-  NotificationKind,
-  { title: string; body: (patient: string) => string }
-> = {
-  accepted: {
-    title: "قبول طلب وصولك",
-    body: (p) => `المريض [${p}] وافق على طلب وصولك.`,
-  },
-  not_accepted: {
-    title: "لم يتم القبول لطلب الوصول",
-    body: (p) => `انتهت مهلة الـ 48 ساعة لطلب الوصول للمريض [${p}] دون رد.`,
-  },
-  ended: {
-    title: "تم إنهاء الوصول النشط",
-    body: (p) => `تم إنهاء الوصول مع المريض [${p}].`,
-  },
-  expired: {
-    title: "انتهت فترة الوصول",
-    body: (p) => `انتهت فترة الوصول بينك وبين المريض [${p}].`,
-  },
-  extended: {
-    title: "تم تمديد فترة الوصول",
-    body: (p) => `قام المريض [${p}] بتمديد صلاحية الوصول بينكما.`,
-  },
-};
-
-/** Arabic count + noun: 1 -> "ساعة", 2 -> "ساعتان"/"ساعتين", 3-10 -> plural, 11+ -> singular */
 function counted(n: number, one: string, two: string, few: string, many: string) {
   if (n === 1) return one;
   if (n === 2) return two;
@@ -52,7 +25,6 @@ export function relativeTime(createdAt: number, now = Date.now()) {
 
 export type NotificationGroup = { label: string; items: AppNotification[] };
 
-/** Groups by age: under 24h = today, 24–48h = yesterday, older = last week. */
 export function groupNotifications(list: AppNotification[], now = Date.now()): NotificationGroup[] {
   const sorted = [...list].sort((a, b) => b.createdAt - a.createdAt);
   const buckets: NotificationGroup[] = [

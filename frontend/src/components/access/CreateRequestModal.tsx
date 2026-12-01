@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LuCircleAlert, LuCircleCheck } from "react-icons/lu";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -8,9 +8,9 @@ import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { TextInput } from "@/components/ui/TextInput";
 import { formatTableDate, toLocalIso } from "@/features/access/format";
-import type { AccessRequest, AccessType, PatientLookup } from "@/features/access/types";
-import { CURRENT_DOCTOR, WORKPLACES, createRequest, lookupPatient } from "@/lib/api/access";
-import { GENERIC_ERROR, toEnglishDigits, validateNationalId } from "@/lib/validators";
+import type { AccessRequest, AccessType, Doctor, PatientLookup, Workplace } from "@/features/access/types";
+import { createRequest, listWorkplaces, lookupPatient } from "@/lib/api/access";
+import { GENERIC_ERROR, NATIONAL_ID_REQUIRED_ERROR, toEnglishDigits } from "@/features/auth/lib/validators";
 import { cn } from "@/lib/cn";
 import { RadiocheckIcon, RadioemptyIcon, RadioIcon } from "../icons";
 
@@ -31,10 +31,20 @@ const TYPES: Array<{ id: AccessType; title: string; hint?: string; desc: string 
 const EMERGENCY_ACK =
   "أقر بأن هذه حالة طوارئ طبية تستدعي الوصول لسجل المريض دون موافقته المسبقة، وأن هذا الدخول سيتم تسجيله ومراجعته.";
 
-const DUPLICATE_ERROR = "يوجد طلب معلق أو وصول مفتوح بالفعل مع هذا المريض.";
-const NOT_FOUND_ERROR = "لم يتم العثور على مريض بهذا الرقم القومي.";
+const DUPLICATE_ERROR = "يوجد طلب معلق أو وصول مفتوح بالفعل مع هذا المريض";
+const ACTIVE_ACCESS_ERROR = DUPLICATE_ERROR;
+const ACTIVE_EMERGENCY_ERROR = DUPLICATE_ERROR;
+const NOT_FOUND_ERROR = "هذا المستخدم غير مسجل على النظام";
+const SELF_ERROR = "لا يمكن إرسال طلب وصول لحسابك الشخصي";
+const INVALID_ID_ERROR = "رقم قومي خاطئ، يرجى إعادة الإدخال";
+const EMERGENCY_NOT_ALLOWED = "الوصول في حالات الطوارئ متاح فقط من المستشفيات الحكومية";
+const FORBIDDEN_ERROR = "لا يمكنك الإرسال من هذه الجهة، أو أن حسابك قيد التوثيق.";
+const WORKPLACES_FAILED = "تعذر تحميل جهات العمل. يرجى إغلاق النافذة والمحاولة مرة أخرى.";
 const WORKPLACE_REQUIRED = "جهة العمل مطلوبة";
 const ACK_REQUIRED = "يجب الإقرار بحالة الطوارئ للمتابعة";
+
+const validateNationalIdForRequest = (v: string) =>
+  v.length === 0 ? NATIONAL_ID_REQUIRED_ERROR : /^\d{14}$/.test(v) ? undefined : INVALID_ID_ERROR;
 
 type Step = 1 | 2;
 
@@ -51,7 +61,7 @@ function Stepper({ step }: { step: Step }) {
         return (
           <li key={it.n} aria-current={current ? "step" : undefined} className="space-y-2">
             <div className={cn("h-1 rounded-full", done ? "bg-brand-blue/60" : current ? "bg-brand-blue" : "bg-line")} />
-            <div className={cn("flex items-center gap-1.5 text-sm", current || done ? "text-ink" : "text-disabled")}>
+            <div className={cn("flex items-center gap-1.5 text-sm", current || done ? "text-secondary" : "text-ink")}>
               {done ? (
                 <RadiocheckIcon className="size-4 text-focus-ring" />
               ) : current ? (<RadioIcon className="size-4"/> ): (<RadioemptyIcon/>
@@ -66,11 +76,11 @@ function Stepper({ step }: { step: Step }) {
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function Row({ label, value}: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-4 py-1.5">
-      <dt className="text-xs text-secondary">{label}</dt>
-      <dd className={cn("text-sm text-ink", strong && "font-semibold")}>{value}</dd>
+      <dt className="text-sm text-secondary leading-5.5">{label}</dt>
+      <dd className={cn("text-ink leading-6.5")}>{value}</dd>
     </div>
   );
 }
@@ -78,7 +88,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 type Props = {
   open: boolean;
   onClose: () => void;
-  onCreated: (r: AccessRequest) => void;
+  onCreated: (r: AccessRequest | null) => void;
 };
 
 export function CreateRequestModal({ open, onClose, onCreated }: Props) {
@@ -92,8 +102,30 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
   const [submitError, setSubmitError] = useState("");
   const [busy, setBusy] = useState(false);
   const [openedAt, setOpenedAt] = useState(() => toLocalIso(new Date()));
+  const [workplaces, setWorkplaces] = useState<Workplace[]>([]);
+  const [doctor, setDoctor] = useState<Doctor>({ name: "", specialty: "" });
+  const [loadError, setLoadError] = useState("");
 
-  const workplace = WORKPLACES.find((w) => w.id === workplaceId);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setLoadError("");
+    listWorkplaces()
+      .then((list) => {
+        if (!alive) return;
+        setWorkplaces(list);
+        if (list.length === 1) setWorkplaceId((cur) => cur || list[0].id);
+      })
+      .catch(() => alive && setLoadError(WORKPLACES_FAILED));
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
+  const workplace = workplaces.find((w) => w.id === workplaceId);
+
+  const canUseEmergency =
+  workplace?.supportsEmergencyAccess === true;
 
   const reset = () => {
     setStep(1);
@@ -101,6 +133,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
     setType("normal");
     setAck(false);
     setNationalId("");
+    setLoadError("");
     setErrors({});
     setPatient(null);
     setSubmitError("");
@@ -111,37 +144,54 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
   const close = () => {
     if (busy) return;
     onClose();
-    // wait for the unmount before resetting so there is no flash of step 1
     setTimeout(reset, 0);
   };
 
   const next = async () => {
     const e = {
       workplace: workplaceId ? undefined : WORKPLACE_REQUIRED,
-      nationalId: validateNationalId(nationalId),
-      ack: type === "emergency" && !ack ? ACK_REQUIRED : undefined,
+      nationalId: validateNationalIdForRequest(nationalId),
+      ack:
+      canUseEmergency && type === "emergency" && !ack
+        ? ACK_REQUIRED
+        : undefined,
     };
     setErrors(e);
     if (e.workplace || e.nationalId || e.ack) return;
 
     setBusy(true);
-    const found = await lookupPatient(nationalId);
+    const found = await lookupPatient(nationalId, workplaceId, canUseEmergency ? type : "normal");
     setBusy(false);
-    if (!found) {
-      setErrors({ nationalId: NOT_FOUND_ERROR });
+    if (!found.ok) {
+      setErrors({
+        nationalId:
+          found.reason === "not_found" ? NOT_FOUND_ERROR
+          : found.reason === "self" ? SELF_ERROR
+          : found.reason === "invalid" ? INVALID_ID_ERROR
+          : found.reason === "emergency_not_allowed" ? EMERGENCY_NOT_ALLOWED
+          : found.reason === "forbidden" ? FORBIDDEN_ERROR
+          : found.reason === "declaration_required" ? ACK_REQUIRED
+          : GENERIC_ERROR,
+      });
       return;
     }
-    setPatient(found);
+    setPatient(found.patient);
+    setDoctor({ name: found.patient.doctorName, specialty: found.patient.specialization });
     setSubmitError("");
     setOpenedAt(toLocalIso(new Date()));
     setStep(2);
   };
 
   const submit = async () => {
-    if (busy) return;
+    if (busy || !patient) return;
     setBusy(true);
     setSubmitError("");
-    const res = await createRequest({ workplaceId, type, nationalId });
+    const res = await createRequest({
+      workplaceId,
+      type: canUseEmergency ? type : "normal",
+      patientId: patient.patientId,
+      emergencyAck: canUseEmergency && type === "emergency" && ack,
+    });
     setBusy(false);
 
     if (res.ok) {
@@ -151,7 +201,16 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
       return;
     }
     setSubmitError(
-      res.reason === "duplicate" ? DUPLICATE_ERROR : res.reason === "not_found" ? NOT_FOUND_ERROR : GENERIC_ERROR,
+      res.reason === "duplicate" ? DUPLICATE_ERROR
+      : res.reason === "active_access" ? ACTIVE_ACCESS_ERROR
+      : res.reason === "active_emergency" ? ACTIVE_EMERGENCY_ERROR
+      : res.reason === "not_found" ? NOT_FOUND_ERROR
+      : res.reason === "self" ? SELF_ERROR
+      : res.reason === "invalid" ? INVALID_ID_ERROR
+      : res.reason === "emergency_not_allowed" ? EMERGENCY_NOT_ALLOWED
+      : res.reason === "forbidden" ? FORBIDDEN_ERROR
+      : res.reason === "declaration_required" ? ACK_REQUIRED
+      : GENERIC_ERROR,
     );
   };
 
@@ -163,7 +222,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
       title="إنشاء طلب وصول جديد"
       description="أرسل طلب وصول إلى السجل الطبي لمريض عبر جهة عملك الحالية"
     >
-      <div className="space-y-6">
+      <div className="space-y-8">
         <Stepper step={step} />
 
         {step === 1 ? (
@@ -181,19 +240,38 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
                 value={workplaceId}
                 invalid={Boolean(errors.workplace)}
                 onChange={(e) => {
-                  setWorkplaceId(e.target.value);
-                  setErrors((p) => ({ ...p, workplace: undefined }));
+                  const selectedId = e.target.value;
+
+                  const selectedWorkplace = workplaces.find(
+                    (w) => w.id === selectedId
+                  );
+
+                  setWorkplaceId(selectedId);
+
+                  setErrors((p) => ({
+                    ...p,
+                    workplace: undefined,
+                    ack: undefined,
+                  }));
+
+                  if (!selectedWorkplace?.supportsEmergencyAccess) {
+                    setType("normal");
+                    setAck(false);
+                  }
                 }}
                 placeholder="اختر جهة العمل التي ترسل منها الطلب.."
-                options={WORKPLACES.map((w) => ({ value: w.id, label: w.name }))}
+                options={workplaces.map((w) => ({ value: w.id, label: w.name }))}
               />
+              {loadError && <p role="alert" className="mt-1 text-xs text-danger">{loadError}</p>}
             </Field>
 
             <fieldset className="space-y-2">
               <legend className="mb-2 text-sm font-normal text-ink">
                 نوع الوصول<span className="ms-1 text-danger" aria-hidden>*</span>
               </legend>
-              {TYPES.map((t) => {
+              {TYPES
+                .filter((t) => t.id === "normal" || canUseEmergency)
+                .map((t) => {
                 const selected = type === t.id;
                 return (
                   <label
@@ -226,7 +304,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
                 );
               })}
 
-              {type === "emergency" && (
+              {canUseEmergency && type === "emergency" &&  (
                 <div className="sj-fade-in pt-1">
                   <label className="flex cursor-pointer font-semibold items-start gap-2.5 text-xs leading-5 text-secondary">
                   <input
@@ -277,7 +355,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
               />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-2 gap-3 pt-1 mt-10">
               <Button type="submit" variant="green" disabled={busy}>
                 {busy ? "جارٍ التحقق..." : "التالي"}
               </Button>
@@ -288,10 +366,10 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
           </form>
         ) : (
           <div className="space-y-5">
-            <dl className="divide-y divide-border-disabled/70 rounded-lg bg-surface px-4 py-2">
-              <Row label="اسم الطبيب" value={CURRENT_DOCTOR.name} strong />
-              <Row label="التخصص" value={CURRENT_DOCTOR.specialty} strong />
-              <Row label="جهة العمل" value={workplace?.name ?? ""} strong />
+            <dl className="rounded-lg bg-surface px-4 py-2">
+              <Row label="اسم الطبيب" value={doctor.name} />
+              <Row label="التخصص" value={doctor.specialty} />
+              <Row label="جهة العمل" value={workplace?.name ?? ""} />
               <Row label="اليوم والتاريخ" value={formatTableDate(openedAt)} />
             </dl>
 
@@ -306,7 +384,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 mt-10">
               <Button type="button" variant="green" onClick={submit} disabled={busy}>
                 {busy ? "جارٍ الإرسال..." : "إرسال طلب الوصول"}
               </Button>
@@ -316,10 +394,13 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
                 disabled={busy}
                 onClick={() => {
                   setSubmitError("");
+                  setNationalId("");
+                  setPatient(null);
+                  setErrors((p) => ({ ...p, nationalId: undefined }));
                   setStep(1);
                 }}
               >
-                الخطوة السابقة
+                تعديل الرقم
               </Button>
             </div>
           </div>

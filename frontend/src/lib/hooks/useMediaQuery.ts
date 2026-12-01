@@ -2,10 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-/**
- * SSR-safe media query hook. The server (and the first client render) report
- * `false`, so hydration never mismatches; it then updates to the real value.
- */
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (notify) => {

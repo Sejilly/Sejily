@@ -11,22 +11,17 @@ type Props = {
   description?: string;
   children: ReactNode;
   className?: string;
-  /** Block closing (backdrop / Esc) while something is submitting */
   locked?: boolean;
 };
 
-/** Centered dialog with backdrop, Esc-to-close and focus handling. */
 export function Modal({ open, onClose, title, description, children, className, locked }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Always call the latest onClose/locked without re-running the effects below.
   const latest = useRef({ onClose, locked });
   useEffect(() => {
     latest.current = { onClose, locked };
   });
 
-  // Scroll lock + initial focus: only when opening, NOT on every re-render
-  // (otherwise typing in an input would steal focus back to the panel).
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -62,7 +57,7 @@ export function Modal({ open, onClose, title, description, children, className, 
         aria-labelledby="modal-title"
         tabIndex={-1}
         className={cn(
-          "sj-modal-in relative max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-120 sm:rounded-2xl sm:p-6",
+          "sj-modal-in relative max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-120 sm:rounded-2xl sm:p-6 flex flex-col gap-4",
           className,
         )}
       >
@@ -76,7 +71,7 @@ export function Modal({ open, onClose, title, description, children, className, 
             onClick={onClose}
             disabled={locked}
             aria-label="إغلاق"
-            className="-m-1 rounded-md p-1 text-secondary hover:bg-surface disabled:opacity-50"
+            className="-m-1 cursor-pointer rounded-md p-1 text-secondary hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CloseIcon className="size-5" />
           </button>

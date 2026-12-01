@@ -3,13 +3,6 @@ import { formatTableDate } from "@/features/access/format";
 import { StatusBadge } from "./StatusBadge";
 import { cn } from "@/lib/cn";
 
-/**
- * Responsive strategy
- *  - < md  : stacked cards (no horizontal scrolling, big touch targets)
- *  - md    : compact table — name, ID, date, status, action
- *  - lg+   : full table — adds workplace and access type
- * Anything hidden at a size is still available in the details drawer.
- */
 const COLUMNS: Array<{ label: string; className?: string }> = [
   { label: "اسم المريض" },
   { label: "الرقم القومي" },
@@ -82,16 +75,14 @@ function CardList({ rows, loading, onView }: Props) {
             </div>
           </dl>
 
-          {r.status !== "rejected" && (
-            <button
-              type="button"
-              onClick={() => onView(r)}
-              aria-label={`عرض طلب ${r.patientName}`}
-              className="h-11 w-full rounded-lg border border-line bg-white text-sm font-medium text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-blue"
-            >
-              عرض التفاصيل
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onView(r)}
+            aria-label={`عرض طلب ${r.patientName}`}
+            className="h-11 w-full cursor-pointer rounded-lg border border-line bg-white text-sm font-medium text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-blue"
+          >
+            عرض التفاصيل
+          </button>
         </li>
       ))}
     </ul>
@@ -143,18 +134,14 @@ function DataTable({ rows, loading, onView }: Props) {
                 <td className="px-4 py-3.5 lg:px-5"><StatusBadge status={r.status} /></td>
                 <td className="hidden px-4 py-3.5 lg:table-cell lg:px-5">{typeLabel(r)}</td>
                 <td className="px-4 py-3.5 lg:px-5">
-                  {r.status === "rejected" ? (
-                    <span aria-label="لا توجد إجراءات" className="text-disabled justify-center mr-5 font-extrabold">—</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onView(r)}
-                      aria-label={`عرض طلب ${r.patientName}`}
-                      className="h-7 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-blue"
-                    >
-                      عرض
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onView(r)}
+                    aria-label={`عرض طلب ${r.patientName}`}
+                    className="h-7 cursor-pointer rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-blue"
+                  >
+                    عرض
+                  </button>
                 </td>
               </tr>
             ))}

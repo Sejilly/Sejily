@@ -10,7 +10,6 @@ const styles: Record<Variant, string> = {
     "h-12 w-full bg-brand-navy text-white hover:bg-brand-navy/90 disabled:opacity-60",
   outline:
     "h-10 shrink-0 gap-2 border border-brand-blue px-4 text-brand-blue font-normal hover:bg-brand-blue/5 ",
-    /* dashboard / access-management variants */
   green:
     "h-12 w-full bg-brand-green font-semibold text-white hover:bg-brand-green-hover disabled:opacity-60",
   soft:
@@ -32,7 +31,7 @@ export function Button({
     <button
       {...rest}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg text-sm font-normal transition-colors",
+        "inline-flex cursor-pointer items-center justify-center rounded-lg text-sm font-normal transition-colors",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue",
         "disabled:cursor-not-allowed",
         styles[variant],
@@ -42,7 +41,6 @@ export function Button({
   );
 }
 
-/* "Previous step button" */
 export function BackLink({
   href,
   onClick,

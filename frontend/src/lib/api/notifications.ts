@@ -1,45 +1,62 @@
-/**
- * Notifications service — in-memory mock for now (same approach as access.ts).
- *
- *   listNotifications() -> GET  /api/Notifications
- *   markRead(id)        -> POST /api/Notifications/{id}/read
- */
-import type { AppNotification } from "@/features/notifications/types";
+import type { AppNotification, NotificationKind } from "@/features/notifications/types";
+import { apiFetch } from "./client";
+import type { NotificationDto, NotificationsPageDto } from "./types";
 
-const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+const KIND: Record<string, NotificationKind> = {
+  RequestAccepted: "accepted",
+  RequestExpired: "not_accepted",
+  AccessClosed: "ended",
+  AccessExpired: "expired",
+  AccessExtended: "extended",
+};
 
-const MIN = 6e4;
-const HOUR = 36e5;
-const NAME = "أحمد م*** ح**";
-
-function seed(): AppNotification[] {
-  const now = Date.now();
-  const n = (
-    id: string,
-    kind: AppNotification["kind"],
-    ago: number,
-    read: boolean,
-  ): AppNotification => ({ id, kind, patientName: NAME, createdAt: now - ago, read });
-
-  return [
-    n("n1", "accepted", 12 * MIN, false),
-    n("n2", "not_accepted", 4 * HOUR, true),
-    n("n3", "ended", 23 * HOUR, false),
-    n("n4", "expired", 36 * HOUR, false),
-    n("n5", "extended", 46 * HOUR, true),
-    n("n6", "accepted", 5 * 24 * HOUR, true),
-  ];
+function parseUtc(iso: string): number {
+  return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`);
 }
 
-let store: AppNotification[] | null = null;
+export function toNotification(n: NotificationDto): AppNotification {
+  return {
+    id: String(n.id),
+    kind: KIND[n.type] ?? "other",
+    title: n.title,
+    body: n.body,
+    createdAt: parseUtc(n.createdAt),
+    read: n.isRead,
+    requestId: n.requestId == null ? null : String(n.requestId),
+  };
+}
 
-export async function listNotifications(): Promise<AppNotification[]> {
-  await delay();
-  store ??= seed();
-  return [...store];
+export async function listNotifications(
+  cursor?: string | null,
+  limit = 20,
+): Promise<{ items: AppNotification[]; nextCursor: string | null }> {
+  const qs = new URLSearchParams({ limit: String(limit) });
+  if (cursor) qs.set("cursor", cursor);
+  const page = await apiFetch<NotificationsPageDto>(`/api/notifications?${qs}`);
+  return { items: page.items.map(toNotification), nextCursor: page.nextCursor };
+}
+
+export async function listExtendedRequestIds(): Promise<Set<string>> {
+  const ids = new Set<string>();
+  let cursor: string | null = null;
+  for (let page = 0; page < 3; page++) {
+    const res: { items: AppNotification[]; nextCursor: string | null } = await listNotifications(cursor, 20);
+    for (const n of res.items) if (n.kind === "extended" && n.requestId) ids.add(n.requestId);
+    if (!res.nextCursor) break;
+    cursor = res.nextCursor;
+  }
+  return ids;
+}
+
+export async function getUnreadCount(): Promise<number> {
+  const r = await apiFetch<{ count: number }>("/api/notifications/unread-count");
+  return r.count;
 }
 
 export async function markRead(id: string): Promise<void> {
-  await delay(100);
-  store = (store ?? []).map((x) => (x.id === id ? { ...x, read: true } : x));
+  await apiFetch(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
+}
+
+export async function markAllRead(): Promise<void> {
+  await apiFetch("/api/notifications/read-all", { method: "POST" });
 }

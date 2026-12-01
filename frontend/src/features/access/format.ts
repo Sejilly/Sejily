@@ -5,6 +5,20 @@ const MONTHS = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+export function parseUtc(iso: string): Date {
+  return new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`);
+}
+
+export function normalizeArabic(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .trim();
+}
+
 function time12(d: Date) {
   const h = d.getHours();
   const suffix = h >= 12 ? "م" : "ص";
@@ -12,20 +26,18 @@ function time12(d: Date) {
   return `${pad(h12)}:${pad(d.getMinutes())} ${suffix}`;
 }
 
-/** 21/10/2026 - 03:20 م  (Latin digits, as in the design) */
 export function formatTableDate(iso: string) {
-  const d = new Date(iso);
+  const d = parseUtc(iso);
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} - ${time12(d)}`;
 }
 
-/** 23 أكتوبر 2026 · 09:15 ص */
 export function formatLongDate(iso: string) {
-  const d = new Date(iso);
+  const d = parseUtc(iso);
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${time12(d)}`;
 }
 
 export function hoursLeft(endsAtIso: string, now = Date.now()) {
-  const ms = new Date(endsAtIso).getTime() - now;
+  const ms = parseUtc(endsAtIso).getTime() - now;
   return Math.max(0, Math.ceil(ms / 36e5));
 }
 

@@ -1,9 +1,11 @@
+import { ROUTES } from "../routes";
 import {
   localizeCode,
   localizeMessage,
   MSG_FORBIDDEN,
   MSG_GENERIC,
   MSG_NETWORK,
+  MSG_RATE_LIMIT,
   MSG_SERVER,
   MSG_UNAUTHORIZED,
 } from "./messages";
@@ -11,6 +13,27 @@ import {
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_BASE_URL ?? ""
 ).replace(/\/+$/, "");
+
+export const TOKEN_KEY = "sejily_token";
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearToken() {
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+
+  }
+}
+
+const isPublicPath = (url: string) => /\/api\/auth\//i.test(url);
 
 export class ApiError extends Error {
   readonly status: number;
@@ -59,13 +82,14 @@ function extract(body: unknown): { messages: string[]; raw: string[] } {
       }
     }
   } else if (body && typeof body === "object") {
-    const o = body as { message?: unknown; errors?: unknown; title?: unknown };
+    const o = body as { message?: unknown; errors?: unknown; title?: unknown; detail?: unknown };
     const hasErrors = o.errors && (Array.isArray(o.errors) || typeof o.errors === "object");
     if (hasErrors) {
       const list = Array.isArray(o.errors) ? o.errors : Object.values(o.errors as object).flat();
       for (const e of list) push(e);
     }
     if (!messages.length) push(o.message);
+    if (!messages.length) push(o.detail);
     if (!messages.length) push(o.title);
   }
   return { messages, raw };
@@ -75,6 +99,7 @@ function fallbackFor(status: number): string {
   if (status === 0) return MSG_NETWORK;
   if (status === 401) return MSG_UNAUTHORIZED;
   if (status === 403) return MSG_FORBIDDEN;
+  if (status === 429) return MSG_RATE_LIMIT;
   if (status >= 500) return MSG_SERVER;
   return MSG_GENERIC;
 }
@@ -93,12 +118,19 @@ export interface RequestOptions {
 }
 
 export async function request<T>(url: string, { method = "GET", body, signal }: RequestOptions = {}): Promise<T> {
+  const token = isPublicPath(url) ? null : getToken();
+  const headers: Record<string, string> = {
+    "ngrok-skip-browser-warning": "true",
+  };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   let res: Response;
   try {
     res = await fetch(url, {
       method,
       signal,
-      headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      headers: Object.keys(headers).length ? headers : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
@@ -106,7 +138,19 @@ export async function request<T>(url: string, { method = "GET", body, signal }: 
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new ApiError(0, null, [MSG_NETWORK], []);
   }
-  if (!res.ok) throw await toError(res);
+  if (!res.ok) {
+    if (res.status === 401 && token) {
+      clearToken();
+      if (typeof window !== "undefined") {
+        const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+        const loginPath = `${base}${ROUTES.login}`.replace(/\/+$/, "") || "/";
+        if (window.location.pathname.replace(/\/+$/, "") !== loginPath) {
+          window.location.assign(`${base}${ROUTES.login}`);
+        }
+      }
+    }
+    throw await toError(res);
+  }
   return (await readBody(res)) as T;
 }
 

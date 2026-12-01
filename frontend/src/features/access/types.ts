@@ -4,31 +4,57 @@ export type StatusFilter = "all" | AccessStatus;
 
 export type AccessRequest = {
   id: string;
-  patientName: string; // already masked by the backend
-  nationalId: string; // already masked, only the last 4 digits are visible
+  patientName: string;
+  nationalId: string;
+  workplaceId: string;
   workplace: string;
-  /** Local wall-clock ISO string, e.g. "2026-10-21T15:20" */
   requestedAt: string;
-  /** When the request/access ends (expiry for active, deadline for pending) */
-  endsAt: string;
+  endsAt: string | null;
   status: AccessStatus;
   type: AccessType;
-  /** Patient extended the access (shows a notice for active requests) */
+  validity: string | null;
+  canClose: boolean;
   extendedByPatient?: boolean;
+  endReason?: "closed" | "expired" | null;
 };
 
-export type Workplace = { id: string; name: string };
+export type Workplace = { id: string; name: string; supportsEmergencyAccess: boolean };
 
 export type Doctor = { name: string; specialty: string };
 
-export type PatientLookup = { nationalId: string; maskedName: string };
+export type PatientLookup = {
+  patientId: number;
+  nationalId: string;
+  maskedName: string;
+  doctorName: string;
+  specialization: string;
+  requestedAt: string;
+};
 
 export type CreateRequestInput = {
   workplaceId: string;
   type: AccessType;
-  nationalId: string;
+  patientId: number;
+  emergencyAck: boolean;
 };
 
+export type LookupFailure =
+  | "not_found"
+  | "self"
+  | "invalid"
+  | "emergency_not_allowed"
+  | "forbidden"
+  | "declaration_required"
+  | "server";
+
+export type LookupPatientResult =
+  | { ok: true; patient: PatientLookup }
+  | { ok: false; reason: LookupFailure };
+
 export type CreateRequestResult =
-  | { ok: true; request: AccessRequest }
-  | { ok: false; reason: "duplicate" | "not_found" | "server" };
+  | { ok: true; request: AccessRequest | null }
+  | { ok: false; reason: "duplicate" | "active_access" | "active_emergency" | LookupFailure };
+
+export type EndAccessResult =
+  | { ok: true; request: AccessRequest | null }
+  | { ok: false; reason: "not_active" | "not_found" | "server" };

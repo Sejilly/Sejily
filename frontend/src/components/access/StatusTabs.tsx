@@ -30,7 +30,7 @@ export function StatusTabs({ value, counts, onChange }: Props) {
             aria-selected={selected}
             onClick={() => onChange(t.id)}
             className={cn(
-              "-mb-px flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-b-2 px-1 pb-2.5  transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:pb-3 sm:text-sm",
+              "-mb-px flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 px-1 pb-2.5  transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:pb-3 sm:text-sm",
               selected
                 ? "border-brand-blue border-b-[3px] text-base font-semibold text-brand-blue"
                 : "border-transparent text-secondary hover:text-ink font-normal text-base",

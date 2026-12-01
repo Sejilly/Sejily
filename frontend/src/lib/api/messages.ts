@@ -3,9 +3,9 @@ export const MSG_NETWORK = "تعذر الاتصال بالخادم. يرجى ا�
 export const MSG_SERVER = "حدث خطأ غير متوقع في الخادم. يرجى المحاولة لاحقًا.";
 export const MSG_GENERIC = "حدث خطأ ما. يرجى المحاولة مرة أخرى.";
 export const MSG_UNAUTHORIZED = "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.";
+export const MSG_RATE_LIMIT = "تم تجاوز عدد الطلبات المسموح. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.";
 export const MSG_FORBIDDEN = "ليس لديك صلاحية للقيام بهذا الإجراء.";
 
-/** ASP.NET Identity error codes (returned as [{ code, description }]). */
 const IDENTITY_CODES: Record<string, string> = {
   DuplicateUserName: "يوجد حساب بهذا الرقم القومي بالفعل.",
   InvalidUserName: "الرقم القومي غير صالح.",
@@ -17,7 +17,6 @@ const IDENTITY_CODES: Record<string, string> = {
   PasswordRequiresUniqueChars: "كلمة المرور تحتاج إلى أحرف مختلفة أكثر.",
 };
 
-/** Plain-string messages the API returns (matched case-insensitively). */
 const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/already exists/i, "يوجد حساب بهذا الرقم القومي بالفعل."],
   [/invalid national id or password/i, "الرقم القومي أو كلمة المرور غير صحيحة."],

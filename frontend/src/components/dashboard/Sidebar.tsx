@@ -1,18 +1,10 @@
 "use client";
 
+import { disablePush } from "@/lib/push/webPush";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  LuChevronsLeft,
-  LuChevronsRight,
-  LuLayoutDashboard,
-  LuLogOut,
-  LuMapPin,
-  LuScanFace,
-  LuSettings,
-  LuShieldCheck,
-} from "react-icons/lu";
+import { LuChevronsRight } from "react-icons/lu";
 import type { ComponentType } from "react";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/cn";
@@ -48,20 +40,27 @@ const GENERAL: Item[] = [
 type Props = {
   collapsed: boolean;
   onToggle: () => void;
-  /** Mobile off-canvas: always expanded, no collapse button */
   mobile?: boolean;
   onNavigate?: () => void;
 };
+
+const focus = "outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+const itemBase = cn("flex h-[42px] cursor-pointer items-center gap-3 rounded-xl px-4 py-2 text-base font-normal leading-[26px] transition-colors", focus);
+const itemSlim = "w-[42px] justify-center rounded-lg p-2";
+const itemIdle = "text-secondary hover:bg-white/60";
+const itemActive = "bg-sidebar-active text-ink";
 
 export function Sidebar({ collapsed, onToggle, mobile, onNavigate }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const slim = collapsed && !mobile;
 
-  const logout = () => {
+  const logout = async () => {
+    await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 2000))]);
     try {
       sessionStorage.removeItem("sejily_token");
     } catch {}
+    onNavigate?.();
     router.push(ROUTES.login);
   };
 
@@ -69,82 +68,118 @@ export function Sidebar({ collapsed, onToggle, mobile, onNavigate }: Props) {
     const active = item.match(pathname);
     const Icon = item.icon;
     return (
-      <li key={item.href}>
+      <li key={item.href} className={cn(slim && "flex justify-center")}>
         <Link
           href={item.href}
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
+          aria-label={slim ? item.label : undefined}
           title={slim ? item.label : undefined}
-          className={cn(
-            "flex h-11 items-center gap-3 rounded-xl px-3 text-base transition-colors font-normal ",
-            slim && "justify-center px-0",
-            active
-              ? "bg-sidebar-active font-semibold text-brand-navy"
-              : "text-secondary hover:bg-white/60",
-          )}
+          className={cn(itemBase, slim && itemSlim, active ? itemActive : itemIdle)}
         >
-          <Icon className="size-5 shrink-0" />
-          {!slim && <span>{item.label}</span>}
+          <Icon className={cn("size-6 shrink-0", active ? "text-icon-active" : "text-icon")} />
+          {!slim && <span className="truncate">{item.label}</span>}
         </Link>
       </li>
     );
   };
 
-  return (
-    <div
+  const sectionLabel = (text: string) => (
+    <p
       className={cn(
-        "flex h-full flex-col bg-linear-to-b from-[#D9E5EF] via-[#EFF8F5] to-[#F0F5F9] px-3 py-4 transition-[width] duration-200",
-        mobile ? "w-64" : slim ? "w-20" : "w-60",
+        "whitespace-nowrap text-sm font-semibold leading-5 text-disabled",
+        slim ? "text-center" : "text-start",
       )}
     >
-      <div className={cn("flex items-center", slim ? "flex-col gap-3" : "justify-between")}>
-        <div dir="ltr" className="flex items-center">
-          {!slim && (
-            <span dir="rtl" className="text-2xl font-bold whitespace-nowrap text-[#053755] -me-1">
-              سِجِلّي
-            </span>
-          )}
-          <Image src="/Sejily/logo-icon.svg" alt="شعار سجلّي" width={48} height={48} priority className="size-12 shrink-0" />
-        </div>
-        {!mobile && (
+      {text}
+    </p>
+  );
+
+  const logo = (
+    <span className="relative block size-9 shrink-0 overflow-hidden">
+      <Image
+        src="/Sejily/logo-icon.svg"
+        alt="شعار سجلّي"
+        width={68}
+        height={68}
+        priority
+        className="absolute top-1/2 left-1/2 size-[68px] max-w-none -translate-x-1/2 -translate-y-1/2"
+      />
+    </span>
+  );
+
+  return (
+    <aside
+      className={cn(
+        "flex h-full min-h-0 flex-col gap-10 overflow-hidden px-4 pt-7 pb-10",
+        "bg-[linear-gradient(173.78deg,#D9E5EF_0%,#EFF8F5_50%,#F0F5F9_100%)]",
+        "transition-[width] duration-200 ease-out",
+        mobile ? "w-[264px] max-w-[85vw]" : slim ? "w-[74px]" : "w-[264px]",
+      )}
+    >
+      <div className={cn("flex h-9 shrink-0 items-center", slim ? "justify-center" : "justify-between")}>
+        {slim ? (
           <button
             type="button"
             onClick={onToggle}
-            aria-label={collapsed ? "توسيع القائمة" : "طيّ القائمة"}
-            aria-expanded={!collapsed}
-            className="grid size-7 place-items-center rounded-md bg-white/70 text-secondary hover:bg-white"
+            aria-label="توسيع القائمة"
+            aria-expanded={false}
+            title="توسيع القائمة"
+            className={cn("rounded-lg transition-transform hover:scale-110 cursor-pointer", focus)}
           >
-            {collapsed ? <LuChevronsLeft className="size-4" /> : <LuChevronsRight className="size-4" />}
+            {logo}
+          </button>
+        ) : (
+          <div className="flex min-w-0 items-center gap-4">
+            {logo}
+            <span className="whitespace-nowrap text-2xl font-bold leading-8 text-logo">سِجِلّي</span>
+          </div>
+        )}
+
+        {!mobile && !slim && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="طيّ القائمة"
+            aria-expanded
+            className={cn(
+              "grid size-6 shrink-0 cursor-pointer place-items-center rounded bg-white text-icon transition-colors hover:bg-white/80",
+              focus,
+            )}
+          >
+            <LuChevronsRight className="size-4" />
           </button>
         )}
       </div>
 
-      <nav className="mt-6 flex-1 space-y-6" aria-label="القائمة الرئيسية">
-        <div>
-          {!slim && <p className="mb-2 px-2 text-sm text-disabled font-semibold">القائمة</p>}
-          <ul className="space-y-1">{MAIN.map(renderItem)}</ul>
+      <nav
+        aria-label="القائمة الرئيسية"
+        className="sj-no-scrollbar -mx-1 flex min-h-0 flex-1 flex-col gap-10 overflow-y-auto px-1"
+      >
+        <div className="flex flex-col gap-4">
+          {sectionLabel("القائمة")}
+          <ul className="flex flex-col gap-4">{MAIN.map(renderItem)}</ul>
         </div>
-        <div>
-          {!slim && <p className="mb-2 px-2 text-sm font-semibold text-disabled">عام</p>}
-          <ul className="space-y-1">
+
+        <div className="flex flex-col gap-4">
+          {sectionLabel("عام")}
+          <ul className="flex flex-col gap-4">
             {GENERAL.map(renderItem)}
-            <li>
+            <li className={cn(slim && "flex justify-center")}>
               <button
                 type="button"
                 onClick={logout}
+                aria-label={slim ? "تسجيل الخروج" : undefined}
                 title={slim ? "تسجيل الخروج" : undefined}
-                className={cn(
-                  "flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-secondary transition-colors hover:bg-white/60",
-                  slim && "justify-center px-0",
-                )}
+                className={cn(itemBase, "w-full", slim && itemSlim, itemIdle)}
               >
-                <LogoutIcon className="size-5 shrink-0" />
-                {!slim && <span className="text-base transition-colors font-normal">تسجيل الخروج</span>}
+                <LogoutIcon className="size-6 shrink-0 text-icon" />
+                {!slim && <span className="truncate">تسجيل الخروج</span>}
               </button>
             </li>
           </ul>
         </div>
       </nav>
-    </div>
+    </aside>
   );
 }

@@ -92,3 +92,24 @@ input:-webkit-autofill:focus {
 @media (prefers-reduced-motion: reduce) {
   .sj-fade-in, .sj-pop-in, .sj-slide-in-left, .sj-sheet-up, .sj-drawer-in, .sj-modal-in { animation: none }
 }
+
+/* Tailwind v4 resets buttons to cursor:default. Make every interactive element show the pointer. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="option"],
+  a[href],
+  summary,
+  select:not(:disabled),
+  label:has(> input[type="radio"]:not(:disabled)),
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  input[type="radio"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
