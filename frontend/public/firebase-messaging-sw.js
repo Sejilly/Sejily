@@ -2,6 +2,10 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
+// Take over immediately on update instead of staying "installed / waiting" until every tab is closed.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
 firebase.initializeApp({
   apiKey: "AIzaSyAqQmOwKOm2CrJgkSG5mJhRPiXpXHAiaX0",
   authDomain: "sejily-app.firebaseapp.com",
@@ -18,7 +22,7 @@ messaging.onBackgroundMessage((payload) => {
   const d = payload.data || {};
   self.registration.showNotification(d.title || "سجلّي", {
     body: d.body || "",
-    icon: "/favicon.ico",
+    icon: self.registration.scope + "favicon.ico", // keeps the basePath
     dir: "rtl",
     lang: "ar",
     data: d,
