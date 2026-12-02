@@ -8,8 +8,10 @@ import { PushSetup } from "@/components/notifications/PushSetup";
 import { ROUTES } from "@/lib/routes";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 
+const NEW_TESTS_PREFIX = "/lab-results/new-tests";
+
 const TITLES: Array<[string, string]> = [
-    [ROUTES.newTests, "إرسال فحص جديد"],
+    [NEW_TESTS_PREFIX, "إرسال فحص جديد"],
     [ROUTES.labResults, "سجل الفحوصات"],
 ];
 
@@ -17,7 +19,7 @@ const LAB_RESULTS_LABEL = "سجل الفحوصات";
 
 function crumbsFor(path: string): Crumb[] | undefined {
     const p = path.replace(/\/+$/, "");
-    if (p === ROUTES.newTests || p.startsWith(`${ROUTES.newTests}/`)) {
+    if (p === NEW_TESTS_PREFIX || p.startsWith(`${NEW_TESTS_PREFIX}/`)) {
         return [
             { label: LAB_RESULTS_LABEL, href: ROUTES.labResults },
             { label: "إرسال فحص جديد" },
@@ -28,7 +30,7 @@ function crumbsFor(path: string): Crumb[] | undefined {
 
 function titleFor(path: string) {
     const p = path.replace(/\/+$/, "");
-    return TITLES.find(([prefix]) => p === prefix || p.startsWith(`${prefix}/`))?.[1] ??" سجل الفحوصات";
+    return TITLES.find(([prefix]) => p === prefix || p.startsWith(`${prefix}/`))?.[1] ?? "سجل الفحوصات";
 }
 
 export function LabResultsShell({ children }: { children: ReactNode }) {

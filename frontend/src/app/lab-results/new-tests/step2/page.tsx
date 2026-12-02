@@ -1,5 +1,5 @@
 export default  function newTestsSecondStep() {
     return (
-        <div>newTestsSecondStep</div>
+        <div>ارسال فحص جديد الخطوة الثانية</div>
     )
 }
