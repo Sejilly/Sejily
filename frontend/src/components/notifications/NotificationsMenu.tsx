@@ -12,7 +12,7 @@ import {
 } from "@/components/icons";
 import { groupNotifications, relativeTime } from "@/features/notifications/format";
 import type { AppNotification, NotificationKind } from "@/features/notifications/types";
-import { getUnreadCount, listNotifications, markRead } from "@/lib/api/notifications";
+import { getUnreadCount, listNotifications, markAllRead, markRead } from "@/lib/api/notifications";
 import { NOTIFICATIONS_EVENT } from "@/lib/push/webPush";
 import { cn } from "@/lib/cn";
 import { ROUTES } from "@/lib/routes";
@@ -63,6 +63,7 @@ export function NotificationsMenu() {
   const [unread, setUnread] = useState(0);
   const [failed, setFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
   const [now, setNow] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   const openRef = useRef(false);
@@ -155,6 +156,23 @@ export function NotificationsMenu() {
     }
   };
 
+  const hasUnread = unread > 0 || (items?.some((x) => !x.read) ?? false);
+
+  const markAll = async () => {
+    if (markingAll || !hasUnread) return;
+    setMarkingAll(true);
+    setItems((prev) => prev?.map((x) => (x.read ? x : { ...x, read: true })) ?? prev);
+    setCount(0);
+    try {
+      await markAllRead();
+    } catch (e) {
+      console.error("markAllRead failed", e);
+      refresh();
+      getUnreadCount().then(setCount).catch(() => {});
+    } finally {
+      setMarkingAll(false);
+    }
+  };
 
   return (
     <div ref={ref} className="relative">
@@ -201,7 +219,18 @@ export function NotificationsMenu() {
           ) : groups.length === 0 ? (
             <p className="px-5 py-12 text-center text-sm text-secondary">لا توجد إشعارات حالياً.</p>
           ) : (
-            <div className="flex flex-col gap-8 px-5 py-6">
+            <div className="flex flex-col gap-8 px-5 pt-5 pb-6">
+              <div className="flex items-center justify-between self-stretch">
+                <h2 className="text-xl leading-7 font-semibold text-[#0B192C]">الإشعارات</h2>
+                <button
+                  type="button"
+                  onClick={markAll}
+                  disabled={!hasUnread || markingAll}
+                  className="cursor-pointer text-xs leading-[18px] font-normal text-[#2B6CB0] transition-opacity hover:underline focus-visible:outline-2 focus-visible:outline-brand-blue disabled:cursor-default disabled:no-underline disabled:opacity-40"
+                >
+                  تحديد الكل كمقروء
+                </button>
+              </div>
               {groups.map((g) => (
                 <section key={g.label} className="flex flex-col gap-5">
                   <h3 className="text-base leading-6 font-semibold text-ink">{g.label}</h3>
