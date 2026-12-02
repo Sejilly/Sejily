@@ -8,7 +8,7 @@ export type Crumb = { label: string; href?: string };
 
 export function Topbar({ title, crumbs, onMenu }: { title: string; crumbs?: Crumb[]; onMenu: () => void }) {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border-disabled/60 bg-surface px-4 sm:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border-disabled/60 bg-[#F2F5F9] px-4 sm:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -19,14 +19,14 @@ export function Topbar({ title, crumbs, onMenu }: { title: string; crumbs?: Crum
           <LuMenu className="size-5" />
         </button>
         {crumbs?.length ? (
-          <nav aria-label="مسار التنقل" className="flex items-center gap-2 text-base font-normal">
+          <nav aria-label="مسار التنقل" className="flex items-center gap-3 text-base leading-[26px] font-normal text-ink">
             {crumbs.map((c, i) => {
               const last = i === crumbs.length - 1;
               return (
-                <span key={c.label} className="flex items-center gap-2">
-                  {i > 0 && <span aria-hidden className="text-disabled">/</span>}
+                <span key={c.label} className="flex items-center gap-3">
+                  {i > 0 && <span aria-hidden className="text-[#97A2B6]">/</span>}
                   {c.href && !last ? (
-                    <Link href={c.href} className="text-secondary transition-colors hover:text-ink">
+                    <Link href={c.href} className="text-ink transition-opacity hover:opacity-70">
                       {c.label}
                     </Link>
                   ) : (
@@ -39,7 +39,7 @@ export function Topbar({ title, crumbs, onMenu }: { title: string; crumbs?: Crum
             })}
           </nav>
         ) : (
-          <span className="text-base font-normal text-ink">{title}</span>
+          <span className="text-base leading-[26px] font-normal text-ink">{title}</span>
         )}
       </div>
 
