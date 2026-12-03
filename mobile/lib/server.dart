@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 const String apiUrl = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'https://sejily.runasp.net',
+  defaultValue: 'https://truce-undertow-coffee.ngrok-free.dev',
 );
 
 Dio server = Dio(BaseOptions(

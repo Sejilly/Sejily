@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:mobile/notification/notificationsScreen.dart';
+import 'package:mobile/notification/cubitstates/cubit.dart';
+import 'package:mobile/notification/pages/notificationsScreen.dart';
 
 class Homeheader extends StatefulWidget {
   const Homeheader({super.key});
@@ -10,9 +12,10 @@ class Homeheader extends StatefulWidget {
 }
 
 class _HomeheaderState extends State<Homeheader> {
-  bool isread=false;
+ 
   @override
   Widget build(BuildContext context) {
+     bool isnotread=context.select((Notificationcubit c)=>c.unreadcount)>0;
     return Container(
       
       decoration: BoxDecoration(
@@ -70,7 +73,7 @@ class _HomeheaderState extends State<Homeheader> {
                 decoration: BoxDecoration(
                   border: Border.all(color: Color(0xffE2E8F0)),
                   borderRadius: BorderRadius.circular(25)),
-                  child: SvgPicture.asset( isread? 'assets/images/icons/homescreen/clarity_notification-line.svg':'assets/images/icons/homescreen/clarity_notification-outline-badged.svg'),
+                  child: SvgPicture.asset( isnotread? 'assets/images/icons/homescreen/clarity_notification-outline-badged.svg':'assets/images/icons/homescreen/clarity_notification-line.svg'),
               ),
             ) 
               

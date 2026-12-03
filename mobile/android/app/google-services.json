@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "383330079477",
-    "project_id": "sejilly",
-    "storage_bucket": "sejilly.firebasestorage.app"
+    "project_number": "934601946958",
+    "project_id": "sejily-app",
+    "storage_bucket": "sejily-app.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:383330079477:android:ea73fd0eb783eca2236bbc",
+        "mobilesdk_app_id": "1:934601946958:android:3bc29e5a48161bab28501f",
         "android_client_info": {
           "package_name": "com.sejilly.app"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAQTPJPqpqRuBdaJkioyRx6l59QyIcsgQ0"
+          "current_key": "AIzaSyBmb8qOyNIZ4NANQt-p_hqr4FaABAkhqS4"
         }
       ],
       "services": {
