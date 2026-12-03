@@ -146,6 +146,21 @@ public class AccessRequestsDev1Controller : ControllerBase
             });
         }
 
+        // An emergency request makes no sense when this doctor already has access to this patient
+        // in this workplace, so the doctor is told before the declaration step.
+        if (request.AccessType == AccessType.Emergency &&
+            await HasActiveAccessAsync(
+                doctor.UserId,
+                patient.PatientId,
+                request.WorkplaceId,
+                DateTime.UtcNow))
+        {
+            return Conflict(new
+            {
+                message = "An active access already exists."
+            });
+        }
+
         // This is the date/time displayed in the confirmation step.
         var requestDateTime = DateTime.UtcNow;
 
@@ -322,23 +337,17 @@ public class AccessRequestsDev1Controller : ControllerBase
             await _context.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable);
 
-        var hasActiveEmergencyAccess = await _context.AccessRequests
-            .Where(r =>
-                r.DoctorId == doctor.UserId &&
-                r.RecipientPatientId == request.PatientId &&
-                r.WorkplaceId == request.WorkplaceId &&
-                r.AccessType == AccessType.Emergency)
-            .AnyAsync(r =>
-                r.Access != null &&
-                r.Access.ClosedAt == null &&
-                (r.Access.ExpiresAt == null ||
-                 r.Access.ExpiresAt > now));
-
-        if (hasActiveEmergencyAccess)
+        // Any active access (normal or emergency) of this doctor to this patient in this workplace
+        // already lets the doctor see the record, so a new emergency request is refused.
+        if (await HasActiveAccessAsync(
+                doctor.UserId,
+                request.PatientId,
+                request.WorkplaceId,
+                now))
         {
             return Conflict(new
             {
-                message = "An active emergency access already exists."
+                message = "An active access already exists."
             });
         }
 
@@ -843,6 +852,26 @@ public class AccessRequestsDev1Controller : ControllerBase
         return (doctor, null);
     }
 
+
+    // True when the doctor has an access to this patient in this workplace that is not closed and
+    // has not expired yet. The access type does not matter.
+    private async Task<bool> HasActiveAccessAsync(
+        int doctorUserId,
+        int patientUserId,
+        int workplaceId,
+        DateTime now)
+    {
+        return await _context.AccessRequests
+            .Where(r =>
+                r.DoctorId == doctorUserId &&
+                r.RecipientPatientId == patientUserId &&
+                r.WorkplaceId == workplaceId)
+            .AnyAsync(r =>
+                r.Access != null &&
+                r.Access.ClosedAt == null &&
+                (r.Access.ExpiresAt == null ||
+                 r.Access.ExpiresAt > now));
+    }
 
     private async Task<IActionResult?> ValidatePatientAndWorkplaceAsync(
         int doctorUserId,
