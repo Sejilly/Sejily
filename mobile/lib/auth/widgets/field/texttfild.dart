@@ -111,7 +111,7 @@ class _TexttfildState extends State<Texttfild> {
                     inputFormatters:  widget.phone||widget.number?[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(widget.maxlength)]:[],
                     decoration:InputDecoration(
                     counterText: "",
-                    constraints: BoxConstraints(
+                    constraints: const BoxConstraints(
                       maxHeight: 50,
                       minHeight: 50
                     ),
