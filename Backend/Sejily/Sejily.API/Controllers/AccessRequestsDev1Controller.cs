@@ -1073,7 +1073,6 @@ public class AccessRequestsDev1Controller : ControllerBase
     {
         var recipients = await _guardianship
             .GetNotificationRecipientsAsync(request.RecipientPatientId);
-
         foreach (var recipient in recipients)
         {
             _notificationOutbox.Enqueue(new AccessNotificationOutbox
@@ -1081,7 +1080,11 @@ public class AccessRequestsDev1Controller : ControllerBase
                 OutboxId = Guid.NewGuid(),
                 Type = type,
                 RecipientUserId = recipient,
-                SubjectPatientId = request.RecipientPatientId,
+
+                SubjectPatientId = recipient == request.RecipientPatientId
+                    ? null
+                    : request.RecipientPatientId,
+
                 RequestId = request.RequestId,
                 OccurredAt = occurredAt
             });
