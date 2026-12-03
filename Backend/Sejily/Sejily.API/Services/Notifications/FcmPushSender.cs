@@ -8,18 +8,33 @@ namespace Sejily.API.Services.Notifications;
 
 /// <summary>
 /// Sends a push notification to one phone through Firebase Cloud Messaging (FCM).
-/// It connects to Firebase with the service-account JSON file whose path is stored in the
-/// configuration key "Firebase:ServiceAccountPath" (kept in user-secrets, never committed to git).
-/// Program.cs uses this class only when that file exists; otherwise it uses NullPushSender.
+/// It connects to Firebase with the service-account JSON, given either as a file path in the
+/// configuration key "Firebase:ServiceAccountPath" or as the JSON text in "Firebase:ServiceAccountJson"
+/// (both kept in user-secrets or environment variables, never committed to git).
+/// Program.cs uses this class only when one of them is available; otherwise it uses NullPushSender.
 /// </summary>
 public class FcmPushSender : IPushSender
 {
     /// <summary>Configuration key holding the service-account JSON path.</summary>
     public const string ConfigKey = "Firebase:ServiceAccountPath";
 
+    /// <summary>
+    /// Configuration key holding the service-account JSON text itself. Use it on hosts that cannot
+    /// keep a file (the value is a secret, so only user-secrets or environment variables).
+    /// </summary>
+    public const string JsonConfigKey = "Firebase:ServiceAccountJson";
+
+    /// <summary>Optional: the Android notification channel the Flutter app created for these pushes.</summary>
+    public const string AndroidChannelKey = "Firebase:AndroidChannelId";
+
+    /// <summary>Optional: the https page the browser opens when the user clicks a web push.</summary>
+    public const string WebLinkKey = "Firebase:WebPushLink";
+
     private const string AppName = "SejilyPush";
 
     private readonly ILogger<FcmPushSender> _logger;
+    private readonly string? _androidChannelId;
+    private readonly string? _webLink;
 
     // Firebase allows only one app per name in the whole process, so the first sender creates it
     // and every later sender reuses it.
@@ -29,11 +44,35 @@ public class FcmPushSender : IPushSender
     public FcmPushSender(IConfiguration configuration, ILogger<FcmPushSender> logger)
     {
         _logger = logger;
-        EnsureAppInitialized(
-            configuration[ConfigKey]
-            ?? throw new InvalidOperationException(
-                $"{ConfigKey} is not configured; use NullPushSender instead."));
+        _androidChannelId = NullIfBlank(configuration[AndroidChannelKey]);
+        _webLink = NullIfBlank(configuration[WebLinkKey]);
+
+        if (!IsConfigured(configuration))
+        {
+            throw new InvalidOperationException(
+                $"Neither {JsonConfigKey} nor {ConfigKey} is configured; use NullPushSender instead.");
+        }
+
+        EnsureAppInitialized(configuration);
     }
+
+    /// <summary>
+    /// True when Firebase credentials are available: the JSON text is set, or the path points to a file.
+    /// Program.cs uses this to choose between this sender and NullPushSender.
+    /// </summary>
+    public static bool IsConfigured(IConfiguration configuration)
+    {
+        if (!string.IsNullOrWhiteSpace(configuration[JsonConfigKey]))
+        {
+            return true;
+        }
+
+        var path = configuration[ConfigKey];
+        return !string.IsNullOrWhiteSpace(path) && File.Exists(path);
+    }
+
+    private static string? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public async Task<PushSendResult> SendAsync(
         string deviceToken, string title, string body,
@@ -46,7 +85,21 @@ public class FcmPushSender : IPushSender
             Notification = new Notification { Title = title, Body = body },
             // Extra key/value data sent with the push. The mobile app reads "requestId" from here to open
             // the right request page when the user taps the notification.
-            Data = new Dictionary<string, string>(data)
+            Data = new Dictionary<string, string>(data),
+            // High priority so Android shows the push right away, even when the phone is idle and the
+            // app is closed. The channel is only set when it is configured, so the app's default is
+            // used otherwise.
+            Android = new AndroidConfig
+            {
+                Priority = Priority.High,
+                Notification = _androidChannelId == null
+                    ? null
+                    : new AndroidNotification { ChannelId = _androidChannelId }
+            },
+            // For browsers: clicking the push opens this page. Firebase accepts only https links.
+            Webpush = _webLink == null
+                ? null
+                : new WebpushConfig { FcmOptions = new WebpushFcmOptions { Link = _webLink } }
         };
 
         try
@@ -93,7 +146,7 @@ public class FcmPushSender : IPushSender
         _ => PushSendResult.Failed
     };
 
-    private static void EnsureAppInitialized(string serviceAccountPath)
+    private static void EnsureAppInitialized(IConfiguration configuration)
     {
         if (_app != null)
         {
@@ -107,10 +160,13 @@ public class FcmPushSender : IPushSender
                 return;
             }
 
-            _app = FirebaseApp.Create(new AppOptions
-            {
-                Credential = GoogleCredential.FromFile(serviceAccountPath)
-            }, AppName);
+            // The JSON text wins over the file path when both are set.
+            var json = configuration[JsonConfigKey];
+            var credential = !string.IsNullOrWhiteSpace(json)
+                ? GoogleCredential.FromJson(json)
+                : GoogleCredential.FromFile(configuration[ConfigKey]!);
+
+            _app = FirebaseApp.Create(new AppOptions { Credential = credential }, AppName);
         }
     }
 }

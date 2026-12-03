@@ -8,8 +8,8 @@ public interface IPushSender
 {
     /// <summary>Sends the push and returns what happened instead of throwing.</summary>
     /// <param name="data">
-    /// Extra key/value text for the mobile app: notificationId, type and requestId.
-    /// Firebase only accepts strings; requestId is "" when the notification has no request.
+    /// Extra key/value text for the app: notificationId, type, requestId and subjectPatientId.
+    /// Firebase only accepts strings; requestId and subjectPatientId are "" when missing.
     /// </param>
     Task<PushSendResult> SendAsync(
         string deviceToken,

@@ -124,12 +124,14 @@ public class PushDispatchService : BackgroundService
         });
 
         // Extra data sent with the push. When the user taps it, the mobile app reads "requestId" to open
-        // the request page. Firebase only accepts strings ("" when there is no request).
+        // the request page. "subjectPatientId" is the dependent the push is about (guardians only), so
+        // the app can switch to that account first. Firebase only accepts strings ("" when missing).
         var data = new Dictionary<string, string>
         {
             ["notificationId"] = notificationId.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["type"] = row.Type.ToString(),
-            ["requestId"] = row.RequestId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+            ["requestId"] = row.RequestId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            ["subjectPatientId"] = row.SubjectPatientId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
         };
 
         var tokens = await db.DeviceTokens
