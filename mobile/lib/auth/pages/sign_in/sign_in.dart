@@ -5,6 +5,7 @@ import 'package:mobile/auth/cubitstates.dart/states.dart';
 import 'package:mobile/auth/pages/guardian_signup/guardian_signup.dart';
 import 'package:mobile/auth/pages/sign_in/card.dart';
 import 'package:mobile/auth/widgets/field/texttfild.dart';
+import 'package:mobile/navigationbar.dart';
 
 class SignIn extends StatefulWidget {
   const SignIn({super.key});
@@ -43,7 +44,7 @@ class _SignInState extends State<SignIn> {
     if (state is Loginsuccess) {
       print('sucsseslogin');
       // هنا تضعين الانتقال للشاشة الرئيسية مثلاً:
-       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => GuardianSignup()));
+       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => Navigationbar()));
     }
   },
    child:  BlocBuilder<Cubiteauth,Stateauth>(builder: (context,State){
