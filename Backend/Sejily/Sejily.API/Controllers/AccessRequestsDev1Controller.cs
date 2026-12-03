@@ -9,6 +9,8 @@ using Sejily.API.Models.Enums;
 using Sejily.API.Models.Enums.AccessRequest;
 using System.Data;
 using System.Security.Claims;
+using Sejily.API.Application.AccessRequests;
+using Sejily.API.Models.Enums.Notifications;
 
 namespace Sejily.API.Controllers;
 
@@ -19,11 +21,6 @@ public class AccessRequestsDev1Controller : ControllerBase
 {
     private readonly SejilyDbContext _context;
 
-    public AccessRequestsDev1Controller(SejilyDbContext context)
-    {
-        _context = context;
-    }
-
     private const int RequestValidityHours = 48;
     private const int EmergencyValidityHours = 48;
 
@@ -32,6 +29,21 @@ public class AccessRequestsDev1Controller : ControllerBase
     private const string DeclarationText =
         "أقر بأن هذه حالة طوارئ طبية تستدعي الوصول لسجل المريض دون موافقته المسبقة، وأن هذا الدخول سيتم تسجيله ومراجعته.";
 
+    private readonly IAccessNotificationOutbox _notificationOutbox;
+    private readonly IGuardianshipService _guardianship;
+
+
+    public AccessRequestsDev1Controller(
+    SejilyDbContext context,
+    IAccessNotificationOutbox notificationOutbox,
+    IGuardianshipService guardianship)
+    {
+        _context = context;
+        _notificationOutbox = notificationOutbox;
+        _guardianship = guardianship;
+    }
+
+   
 
     // =========================================================
     // 1. GET MY WORKPLACES
@@ -119,6 +131,14 @@ public class AccessRequestsDev1Controller : ControllerBase
             });
         }
 
+        if (request.NationalId == doctor.User.NationalID)
+        {
+            return BadRequest(new
+            {
+                message = "You cannot request access to your own patient record."
+            });
+        }
+
         var patient = await _context.Users
             .Where(u => u.NationalID == request.NationalId)
             .Where(u => _context.Patients.Any(p => p.UserId == u.Id))
@@ -130,6 +150,7 @@ public class AccessRequestsDev1Controller : ControllerBase
             })
             .FirstOrDefaultAsync();
 
+
         if (patient == null)
         {
             return NotFound(new
@@ -138,13 +159,6 @@ public class AccessRequestsDev1Controller : ControllerBase
             });
         }
 
-        if (patient.userName == doctor.User.NationalID)
-        {
-            return BadRequest(new
-            {
-                message = "You cannot request access to your own patient record."
-            });
-        }
 
         // An emergency request makes no sense when this doctor already has access to this patient
         // in this workplace, so the doctor is told before the declaration step.
@@ -268,6 +282,15 @@ public class AccessRequestsDev1Controller : ControllerBase
         _context.AccessRequests.Add(accessRequest);
 
         await _context.SaveChangesAsync();
+
+        // Create notification for the patient side.
+        await EnqueuePatientNotificationAsync(
+            accessRequest,
+            NotificationType.AccessRequested,
+            now);
+
+        await _context.SaveChangesAsync();
+
         await transaction.CommitAsync();
 
         return Ok(new
@@ -426,6 +449,14 @@ public class AccessRequestsDev1Controller : ControllerBase
         };
 
         _context.EmergencyReviews.Add(emergencyReview);
+
+        await _context.SaveChangesAsync();
+
+        // Create emergency access notification.
+        await EnqueuePatientNotificationAsync(
+            emergencyRequest,
+            NotificationType.EmergencyAccess,
+            now);
 
         await _context.SaveChangesAsync();
 
@@ -1035,5 +1066,26 @@ public class AccessRequestsDev1Controller : ControllerBase
             + nationalId[^4..];
     }
 
+    private async Task EnqueuePatientNotificationAsync(
+    AccessRequest request,
+    NotificationType type,
+    DateTime occurredAt)
+    {
+        var recipients = await _guardianship
+            .GetNotificationRecipientsAsync(request.RecipientPatientId);
+
+        foreach (var recipient in recipients)
+        {
+            _notificationOutbox.Enqueue(new AccessNotificationOutbox
+            {
+                OutboxId = Guid.NewGuid(),
+                Type = type,
+                RecipientUserId = recipient,
+                SubjectPatientId = request.RecipientPatientId,
+                RequestId = request.RequestId,
+                OccurredAt = occurredAt
+            });
+        }
+    }
 }
 
