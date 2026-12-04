@@ -70,8 +70,15 @@ public sealed class AccessDomainEventPublisher(
 
     private async Task NotifyPatientSide(AccessRequest request, NotificationType type, DateTime occurredAt, CancellationToken ct)
     {
-        foreach (var recipient in await guardianship.GetNotificationRecipientsAsync(request.RecipientPatientId, ct))
-            Enqueue(request, type, recipient, request.RecipientPatientId, occurredAt);
+        foreach (var recipient in await guardianship.GetNotificationRecipientsAsync(
+    request.RecipientPatientId, ct))
+        {
+            int? subjectPatientId = recipient == request.RecipientPatientId
+                ? null
+                : request.RecipientPatientId;
+
+            Enqueue(request, type, recipient, subjectPatientId, occurredAt);
+        }
     }
 
     private void Enqueue(AccessRequest request, NotificationType type, int recipientUserId, int? subjectPatientId, DateTime occurredAt) =>

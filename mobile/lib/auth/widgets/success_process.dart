@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:mobile/auth/widgets/button.dart';
+import 'package:mobile/auth/pages/sign_in/sign_in.dart';
+import 'package:mobile/button.dart';
 
 class SuccessProcess extends StatelessWidget {
   final String title;
   final String subtitle;
   final String disception;
-
-   SuccessProcess({required this.title,required this.subtitle,required this.disception,super.key});
+  bool issignup;
+   SuccessProcess({this.issignup=false,required this.title,required this.subtitle,required this.disception,super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +16,7 @@ class SuccessProcess extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24,vertical: 59),
         child: Container(
         width: double.infinity,
-        height: double.infinity,
+       
           decoration: BoxDecoration(color:Color(0xffffffff),borderRadius:BorderRadius.circular(12)),
           child:  Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -45,7 +46,9 @@ class SuccessProcess extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 80,),
-                Buttonn(width: double.infinity, text: 'ابدأ الآن', onPressed: () {  },),
+                Buttonn(width: double.infinity, text: 'ابدأ الآن', onPressed: () {
+                  if(issignup)
+                  { Navigator.pushReplacement(context, MaterialPageRoute(builder: (_)=>SignIn()));} },),
                 SizedBox(height: 16,)
               ],
             ),

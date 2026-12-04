@@ -91,7 +91,11 @@ public class PushDispatchService : BackgroundService
                 RecordOwnerName = n.Request != null
                     ? n.Request.RecipientPatient.User.FullName
                     : (n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null),
-                DependentName = n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null
+                DependentName = n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null,
+                DependentRelationship = db.GuardianPatients
+                    .Where(gp => gp.GuardianId == n.RecipientUserId && gp.PatientId == n.SubjectPatientId)
+                    .Select(gp => (RelationshipType?)gp.Relationship)
+                    .FirstOrDefault()
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -119,17 +123,20 @@ public class PushDispatchService : BackgroundService
                 ? string.Empty
                 : nameMasker.Mask(row.RecordOwnerName),
             DependentName = row.DependentName,
+            DependentRelationship = row.DependentRelationship,
             WorkplaceName = row.WorkplaceName ?? string.Empty,
             LabType = null
         });
 
         // Extra data sent with the push. When the user taps it, the mobile app reads "requestId" to open
-        // the request page. Firebase only accepts strings ("" when there is no request).
+        // the request page. "subjectPatientId" is the dependent the push is about (guardians only), so
+        // the app can switch to that account first. Firebase only accepts strings ("" when missing).
         var data = new Dictionary<string, string>
         {
             ["notificationId"] = notificationId.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["type"] = row.Type.ToString(),
-            ["requestId"] = row.RequestId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+            ["requestId"] = row.RequestId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            ["subjectPatientId"] = row.SubjectPatientId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
         };
 
         var tokens = await db.DeviceTokens
@@ -138,11 +145,24 @@ public class PushDispatchService : BackgroundService
             .Select(d => new { d.DeviceTokenId, d.Token })
             .ToListAsync(cancellationToken);
 
+        // Shows in the log why a push may not arrive: no device registered for this user, or the
+        // "null" sender is in use because Firebase is not set up.
+        _logger.LogInformation(
+            "Push for notification {NotificationId} ({Type}) to user {UserId}: {DeviceCount} device(s), sender {Sender}.",
+            notificationId, row.Type, row.RecipientUserId, tokens.Count, sender.GetType().Name);
+
         foreach (var device in tokens)
         {
             try
             {
                 var result = await sender.SendAsync(device.Token, title, body, data, cancellationToken);
+
+                if (result == PushSendResult.Sent)
+                {
+                    _logger.LogInformation(
+                        "Push for notification {NotificationId} was accepted by Firebase for device {DeviceTokenId}.",
+                        notificationId, device.DeviceTokenId);
+                }
 
                 if (result == PushSendResult.InvalidToken)
                 {
@@ -176,5 +196,6 @@ public class PushDispatchService : BackgroundService
         public string? WorkplaceName { get; set; }
         public string? RecordOwnerName { get; set; }
         public string? DependentName { get; set; }
+        public RelationshipType? DependentRelationship { get; set; }
     }
 }

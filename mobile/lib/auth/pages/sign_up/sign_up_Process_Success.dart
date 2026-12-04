@@ -9,7 +9,7 @@ class Signup_Process_Success extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Color(0xffF8FAFC),
-      body: SuccessProcess(title:"تم إنشاء حسابك بنجاح!",subtitle: 'أهلاً بكِ يا ${name} في تطبيق "سجلي".\n',disception: 'أصبح بإمكانك الآن متابعة سجلك الطبي بكل سهولة وأمان.',)
+      body: SuccessProcess(issignup:true,title:"تم إنشاء حسابك بنجاح!",subtitle: 'أهلاً بكِ يا ${name} في تطبيق "سجلي".\n',disception: 'أصبح بإمكانك الآن متابعة سجلك الطبي بكل سهولة وأمان.',)
     );
   }
 }

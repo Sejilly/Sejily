@@ -17,6 +17,20 @@ import {
     validateNationalId,
 } from "@/features/auth/lib/validators";
 import { ROUTES } from "@/lib/routes";
+import { getDoctorKind, homeRouteFor } from "@/lib/auth/role";
+
+function getSafeReturnTo(): string | null {
+    if (typeof window === "undefined") return null;
+
+    const value = new URLSearchParams(window.location.search).get("returnTo");
+
+    if (!value) return null;
+    if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+        return null;
+    }
+
+    return value;
+}
 
 function FormContent() {
     const router = useRouter();
@@ -45,7 +59,7 @@ function FormContent() {
         setLoading(false);
 
         if (result.ok) {
-            router.push(ROUTES.dashboard);
+            router.push(getSafeReturnTo() ?? homeRouteFor(getDoctorKind()));
             return;
         }
         if (result.reason === "invalid_credentials") {

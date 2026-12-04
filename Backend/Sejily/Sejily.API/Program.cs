@@ -188,13 +188,10 @@ public class Program
         builder.Services.AddSingleton<Channel<Sejily.API.Services.Notifications.PushJob>>(
             Channel.CreateUnbounded<Sejily.API.Services.Notifications.PushJob>());
         builder.Services.AddHostedService<Sejily.API.Services.Notifications.PushDispatchService>();
-        // Use the real Firebase sender only if the service-account file exists; otherwise use
-        // NullPushSender (sends nothing) so the API still works. The file path is kept in
-        // user-secrets / environment variables, never in the repo.
-        var firebaseServiceAccount = builder.Configuration[
-            Sejily.API.Services.Notifications.FcmPushSender.ConfigKey];
-        if (!string.IsNullOrWhiteSpace(firebaseServiceAccount)
-            && File.Exists(firebaseServiceAccount))
+        // Use the real Firebase sender only if credentials exist (a service-account file path that
+        // exists, or the JSON text itself); otherwise use NullPushSender (sends nothing) so the API
+        // still works. Both are kept in user-secrets / environment variables, never in the repo.
+        if (Sejily.API.Services.Notifications.FcmPushSender.IsConfigured(builder.Configuration))
         {
             builder.Services.AddScoped<Sejily.API.Services.Notifications.IPushSender,
                 Sejily.API.Services.Notifications.FcmPushSender>();

@@ -8,9 +8,9 @@ const COLUMNS: Array<{ label: string; className?: string }> = [
   { label: "الرقم القومي" },
   { label: "جهة العمل", className: "hidden lg:table-cell" },
   { label: "تاريخ الطلب" },
-  { label: "حالة الطلب" },
-  { label: "نوع الوصول", className: "hidden lg:table-cell" },
-  { label: "إجراءات" },
+  { label: "حالة الطلب", className: "w-28 text-center" },
+  { label: "نوع الوصول", className: "hidden lg:table-cell w-28 text-center" },
+  { label: "إجراءات", className: "w-28 text-center" },
 ];
 
 type Props = {
@@ -96,7 +96,7 @@ function DataTable({ rows, loading, onView }: Props) {
         <thead>
           <tr className="bg-[#F0F5F9] text-secondary">
             {COLUMNS.map((c) => (
-              <th key={c.label} scope="col" className={cn("px-4 py-3.5 text-start text-secondary text-sm font-semibold lg:px-5", c.className)}>
+              <th key={c.label} scope="col" className={cn("px-4 py-4 text-start text-secondary text-sm font-semibold lg:px-5", c.className)}>
                 {c.label}
               </th>
             ))}
@@ -125,20 +125,20 @@ function DataTable({ rows, loading, onView }: Props) {
           {!loading &&
             rows.map((r, i) => (
               <tr key={r.id} className={i % 2 ? "bg-surface text-ink text-sm font-normal" : "bg-white text-ink text-sm font-normal" }>
-                <td className="px-4 py-3.5 lg:px-5">{r.patientName}</td>
-                <td className="px-4 py-3.5 lg:px-5">
+                <td className="px-4 py-[18px] lg:px-5">{r.patientName}</td>
+                <td className="px-4 py-[18px] lg:px-5">
                   <span dir="ltr" className="inline-block tabular-nums">{r.nationalId}</span>
                 </td>
-                <td className="hidden px-4 py-3.5 lg:table-cell lg:px-5">{r.workplace}</td>
-                <td className="px-4 py-3.5 whitespace-nowrap lg:px-5">{formatTableDate(r.requestedAt)}</td>
-                <td className="px-4 py-3.5 lg:px-5"><StatusBadge status={r.status} /></td>
-                <td className="hidden px-4 py-3.5 lg:table-cell lg:px-5">{typeLabel(r)}</td>
-                <td className="px-4 py-3.5 lg:px-5">
+                <td className="hidden px-4 py-[18px] lg:table-cell lg:px-5">{r.workplace}</td>
+                <td className="px-4 py-[18px] whitespace-nowrap lg:px-5">{formatTableDate(r.requestedAt)}</td>
+                <td className="w-28 px-4 py-[18px] text-center lg:px-5"><StatusBadge status={r.status} /></td>
+                <td className="hidden w-28 px-4 py-[18px] text-center lg:table-cell lg:px-5">{typeLabel(r)}</td>
+                <td className="w-28 px-4 py-[18px] text-center lg:px-5">
                   <button
                     type="button"
                     onClick={() => onView(r)}
                     aria-label={`عرض طلب ${r.patientName}`}
-                    className="h-7 cursor-pointer rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-blue"
+                    className="h-7 cursor-pointer rounded-lg border border-line bg-surface px-3 text-sm text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-blue"
                   >
                     عرض
                   </button>

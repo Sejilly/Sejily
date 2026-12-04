@@ -1,11 +1,11 @@
 "use client";
 
-import { disablePush } from "@/lib/push/webPush";
+import { logoutSession } from "@/lib/auth/logout";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LuChevronsRight } from "react-icons/lu";
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 import {
@@ -52,14 +52,19 @@ export function Sidebar({ collapsed, onToggle, mobile, onNavigate }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const slim = collapsed && !mobile;
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const logout = async () => {
-    await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 2000))]);
+    if (loggingOut) return;
+    setLoggingOut(true);
+
     try {
-      sessionStorage.removeItem("sejily_token");
-    } catch {}
-    onNavigate?.();
-    router.push(ROUTES.login);
+      await logoutSession();
+    } finally {
+      onNavigate?.();
+      router.replace(ROUTES.login);
+      router.refresh();
+    }
   };
 
   const renderItem = (item: Item) => {
@@ -167,12 +172,14 @@ export function Sidebar({ collapsed, onToggle, mobile, onNavigate }: Props) {
               <button
                 type="button"
                 onClick={logout}
+                disabled={loggingOut}
+                aria-busy={loggingOut}
                 aria-label={slim ? "تسجيل الخروج" : undefined}
                 title={slim ? "تسجيل الخروج" : undefined}
-                className={cn(itemBase, "w-full", slim && itemSlim, itemIdle)}
+                className={cn(itemBase, "w-full", slim && itemSlim, itemIdle, "disabled:cursor-wait disabled:opacity-60")}
               >
                 <LogoutIcon className="size-6 shrink-0 text-icon" />
-                {!slim && <span className="truncate">تسجيل الخروج</span>}
+                {!slim && <span className="truncate">{loggingOut ? "جارٍ تسجيل الخروج..." : "تسجيل الخروج"}</span>}
               </button>
             </li>
           </ul>

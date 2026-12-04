@@ -151,7 +151,11 @@ export function NotificationsMenu() {
     if (!n.read) {
       setItems((prev) => prev?.map((x) => (x.id === n.id ? { ...x, read: true } : x)) ?? prev);
       setCount(Math.max(0, lastCount.current - 1));
-      markRead(n.id).catch(() => {});
+      markRead(n.id).catch(() => {
+        // server didn't accept it: restore the unread state instead of lying to the user
+        setItems((prev) => prev?.map((x) => (x.id === n.id ? { ...x, read: false } : x)) ?? prev);
+        getUnreadCount().then(setCount).catch(() => {});
+      });
     }
     if (n.submissionId) {
       setOpen(false);
@@ -201,7 +205,7 @@ export function NotificationsMenu() {
         <div
           role="dialog"
           aria-label="الإشعارات"
-          className="sj-pop-in fixed inset-x-4 top-16 z-40 max-h-[75dvh] overflow-y-auto rounded-xl border border-border-disabled bg-white shadow-xl sm:absolute sm:inset-x-auto sm:top-11 sm:left-0 sm:w-107.5"
+          className="sj-pop-in fixed inset-x-4 top-16 z-40 max-h-[75dvh] overflow-y-auto rounded-xl border border-border-disabled bg-white shadow-[0_0_50px_rgba(0,0,0,0.3)] sm:absolute sm:inset-x-auto sm:top-11 sm:left-0 sm:w-107.5"
         >
           {items === null ? (
             <div className="space-y-4 p-5">
@@ -225,7 +229,7 @@ export function NotificationsMenu() {
           ) : groups.length === 0 ? (
             <p className="px-5 py-12 text-center text-sm text-secondary">لا توجد إشعارات حالياً.</p>
           ) : (
-            <div className="flex flex-col gap-8 px-5 pt-5 pb-6">
+            <div className="flex flex-col gap-8 px-5 py-6">
               <div className="flex items-center justify-between self-stretch">
                 <h2 className="text-xl leading-7 font-semibold text-[#0B192C]">الإشعارات</h2>
                 <button
@@ -268,7 +272,7 @@ export function NotificationsMenu() {
                                   {relativeTime(n.createdAt, now)}
                                 </span>
                               </span>
-                              <span className="block text-xs leading-[18px] text-secondary">{n.body}</span>
+                              <bdi dir="auto" className="block text-xs leading-[18px] text-secondary">{n.body}</bdi>
                             </span>
                           </button>
                         </li>

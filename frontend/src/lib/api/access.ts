@@ -80,6 +80,7 @@ export const toWorkplace = (w: MyWorkplaceDto): Workplace => ({
   id: String(w.workplaceId),
   name: w.name,
   supportsEmergencyAccess: w.workplaceType === "GovernmentHospital",
+  workplaceType: w.workplaceType,
 });
 
 export async function listRequests(signal?: AbortSignal): Promise<AccessRequest[]> {
