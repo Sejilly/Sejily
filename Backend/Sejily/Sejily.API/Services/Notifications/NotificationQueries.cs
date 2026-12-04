@@ -65,7 +65,7 @@ public class NotificationQueries : INotificationQueries
                 (n.CreatedAt == cursorCreatedAt && n.NotificationId < cursorId));
         }
 
-        var rows = await query
+         var rows = await query
             .OrderByDescending(n => n.CreatedAt)
             .ThenByDescending(n => n.NotificationId)
             .Take(limit + 1)
@@ -86,7 +86,12 @@ public class NotificationQueries : INotificationQueries
                 RecordOwnerName = n.Request != null
                     ? n.Request.RecipientPatient.User.FullName
                     : (n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null),
-                DependentName = n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null
+                DependentName = n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null,
+                // How the dependent is related to this guardian (null when the notification is not about a dependent).
+                DependentRelationship = _db.GuardianPatients
+                    .Where(gp => gp.GuardianId == n.RecipientUserId && gp.PatientId == n.SubjectPatientId)
+                    .Select(gp => (RelationshipType?)gp.Relationship)
+                    .FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
 
@@ -117,6 +122,7 @@ public class NotificationQueries : INotificationQueries
                     ? string.Empty
                     : _nameMasker.Mask(row.RecordOwnerName),
                 DependentName = row.DependentName,
+                DependentRelationship = row.DependentRelationship,
                 WorkplaceName = row.WorkplaceName ?? string.Empty,
                 LabType = null
             });
@@ -213,5 +219,6 @@ public class NotificationQueries : INotificationQueries
         public string? WorkplaceName { get; set; }
         public string? RecordOwnerName { get; set; }
         public string? DependentName { get; set; }
+        public RelationshipType? DependentRelationship { get; set; }
     }
 }

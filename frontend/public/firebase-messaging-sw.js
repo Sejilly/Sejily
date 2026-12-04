@@ -18,6 +18,18 @@ self.addEventListener("notificationclick", (event) => {
     return value === undefined ? null : String(value);
   };
 
+  const submissionId = firstValue(
+    notificationData.submissionId,
+    notificationData.SubmissionId,
+    notificationData.submissionID,
+    nestedData.submissionId,
+    nestedData.SubmissionId,
+    nestedData.submissionID,
+    fcmData.submissionId,
+    fcmData.SubmissionId,
+    fcmData.submissionID
+  );
+
   const requestId = firstValue(
     notificationData.requestId,
     notificationData.RequestId,
@@ -54,22 +66,21 @@ self.addEventListener("notificationclick", (event) => {
 
   const appBase = self.registration.scope;
 
-  const targetUrl = new URL(
-    "dashboard/access/",
-    appBase
-  );
+  let targetUrl;
+  if (submissionId) {
+    targetUrl = new URL("lab-results/", appBase);
+    targetUrl.searchParams.set("submission", submissionId);
+  } else {
+    targetUrl = new URL("dashboard/access/", appBase);
+    targetUrl.searchParams.set("fromPush", "1");
 
-  targetUrl.searchParams.set("fromPush", "1");
+    if (requestId) {
+      targetUrl.searchParams.set("request", requestId);
+    }
 
-  if (requestId) {
-    targetUrl.searchParams.set("request", requestId);
-  }
-
-  if (notificationId) {
-    targetUrl.searchParams.set(
-      "notificationId",
-      notificationId
-    );
+    if (notificationId) {
+      targetUrl.searchParams.set("notificationId", notificationId);
+    }
   }
 
   event.waitUntil(
@@ -162,6 +173,11 @@ self.addEventListener("push", (event) => {
           data.accessRequestId,
           data.AccessRequestId
         ),
+        submissionId: firstValue(
+          data.submissionId,
+          data.SubmissionId,
+          data.submissionID
+        ),
       },
     })
   );
@@ -247,6 +263,12 @@ messaging.onBackgroundMessage((payload) => {
     data.AccessRequestId
   );
 
+  const submissionId = firstValue(
+    data.submissionId,
+    data.SubmissionId,
+    data.submissionID
+  );
+
   return self.registration.showNotification(title, {
     body,
     icon: getAssetUrl("logo-192.png"),
@@ -257,6 +279,7 @@ messaging.onBackgroundMessage((payload) => {
       ...data,
       notificationId,
       requestId,
+      submissionId,
     },
   });
 });

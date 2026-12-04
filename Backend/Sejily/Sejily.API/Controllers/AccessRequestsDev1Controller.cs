@@ -9,6 +9,8 @@ using Sejily.API.Models.Enums;
 using Sejily.API.Models.Enums.AccessRequest;
 using System.Data;
 using System.Security.Claims;
+using Sejily.API.Application.AccessRequests;
+using Sejily.API.Models.Enums.Notifications;
 
 namespace Sejily.API.Controllers;
 
@@ -19,11 +21,6 @@ public class AccessRequestsDev1Controller : ControllerBase
 {
     private readonly SejilyDbContext _context;
 
-    public AccessRequestsDev1Controller(SejilyDbContext context)
-    {
-        _context = context;
-    }
-
     private const int RequestValidityHours = 48;
     private const int EmergencyValidityHours = 48;
 
@@ -32,6 +29,21 @@ public class AccessRequestsDev1Controller : ControllerBase
     private const string DeclarationText =
         "أقر بأن هذه حالة طوارئ طبية تستدعي الوصول لسجل المريض دون موافقته المسبقة، وأن هذا الدخول سيتم تسجيله ومراجعته.";
 
+    private readonly IAccessNotificationOutbox _notificationOutbox;
+    private readonly IGuardianshipService _guardianship;
+
+
+    public AccessRequestsDev1Controller(
+    SejilyDbContext context,
+    IAccessNotificationOutbox notificationOutbox,
+    IGuardianshipService guardianship)
+    {
+        _context = context;
+        _notificationOutbox = notificationOutbox;
+        _guardianship = guardianship;
+    }
+
+   
 
     // =========================================================
     // 1. GET MY WORKPLACES
@@ -119,6 +131,14 @@ public class AccessRequestsDev1Controller : ControllerBase
             });
         }
 
+        if (request.NationalId == doctor.User.NationalID)
+        {
+            return BadRequest(new
+            {
+                message = "You cannot request access to your own patient record."
+            });
+        }
+
         var patient = await _context.Users
             .Where(u => u.NationalID == request.NationalId)
             .Where(u => _context.Patients.Any(p => p.UserId == u.Id))
@@ -130,6 +150,7 @@ public class AccessRequestsDev1Controller : ControllerBase
             })
             .FirstOrDefaultAsync();
 
+
         if (patient == null)
         {
             return NotFound(new
@@ -138,13 +159,6 @@ public class AccessRequestsDev1Controller : ControllerBase
             });
         }
 
-        if (patient.userName == doctor.User.NationalID)
-        {
-            return BadRequest(new
-            {
-                message = "You cannot request access to your own patient record."
-            });
-        }
 
         // This is the date/time displayed in the confirmation step.
         var requestDateTime = DateTime.UtcNow;
@@ -253,6 +267,15 @@ public class AccessRequestsDev1Controller : ControllerBase
         _context.AccessRequests.Add(accessRequest);
 
         await _context.SaveChangesAsync();
+
+        // Create notification for the patient side.
+        await EnqueuePatientNotificationAsync(
+            accessRequest,
+            NotificationType.AccessRequested,
+            now);
+
+        await _context.SaveChangesAsync();
+
         await transaction.CommitAsync();
 
         return Ok(new
@@ -322,23 +345,17 @@ public class AccessRequestsDev1Controller : ControllerBase
             await _context.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable);
 
-        var hasActiveEmergencyAccess = await _context.AccessRequests
-            .Where(r =>
-                r.DoctorId == doctor.UserId &&
-                r.RecipientPatientId == request.PatientId &&
-                r.WorkplaceId == request.WorkplaceId &&
-                r.AccessType == AccessType.Emergency)
-            .AnyAsync(r =>
-                r.Access != null &&
-                r.Access.ClosedAt == null &&
-                (r.Access.ExpiresAt == null ||
-                 r.Access.ExpiresAt > now));
-
-        if (hasActiveEmergencyAccess)
+        // Any active access (normal or emergency) of this doctor to this patient in this workplace
+        // already lets the doctor see the record, so a new emergency request is refused.
+        if (await HasActiveAccessAsync(
+                doctor.UserId,
+                request.PatientId,
+                request.WorkplaceId,
+                now))
         {
             return Conflict(new
             {
-                message = "An active emergency access already exists."
+                message = "An active access already exists."
             });
         }
 
@@ -417,6 +434,14 @@ public class AccessRequestsDev1Controller : ControllerBase
         };
 
         _context.EmergencyReviews.Add(emergencyReview);
+
+        await _context.SaveChangesAsync();
+
+        // Create emergency access notification.
+        await EnqueuePatientNotificationAsync(
+            emergencyRequest,
+            NotificationType.EmergencyAccess,
+            now);
 
         await _context.SaveChangesAsync();
 
@@ -844,6 +869,26 @@ public class AccessRequestsDev1Controller : ControllerBase
     }
 
 
+    // True when the doctor has an access to this patient in this workplace that is not closed and
+    // has not expired yet. The access type does not matter.
+    private async Task<bool> HasActiveAccessAsync(
+        int doctorUserId,
+        int patientUserId,
+        int workplaceId,
+        DateTime now)
+    {
+        return await _context.AccessRequests
+            .Where(r =>
+                r.DoctorId == doctorUserId &&
+                r.RecipientPatientId == patientUserId &&
+                r.WorkplaceId == workplaceId)
+            .AnyAsync(r =>
+                r.Access != null &&
+                r.Access.ClosedAt == null &&
+                (r.Access.ExpiresAt == null ||
+                 r.Access.ExpiresAt > now));
+    }
+
     private async Task<IActionResult?> ValidatePatientAndWorkplaceAsync(
         int doctorUserId,
         int patientUserId,
@@ -962,8 +1007,9 @@ public class AccessRequestsDev1Controller : ControllerBase
             if (now < request.SentAt.AddHours(48))
                 return "Pending";
 
-            // return "NotAccepted";
-            return "Expired ,no response";
+            // The doctor must not see the difference between a rejected request and one that
+           // nobody answered within 48 hours: both are shown as "not accepted".
+              return "NotAccepted";
         }
 
         // A request without an Access and without a pending state
@@ -1006,5 +1052,29 @@ public class AccessRequestsDev1Controller : ControllerBase
             + nationalId[^4..];
     }
 
+    private async Task EnqueuePatientNotificationAsync(
+    AccessRequest request,
+    NotificationType type,
+    DateTime occurredAt)
+    {
+        var recipients = await _guardianship
+            .GetNotificationRecipientsAsync(request.RecipientPatientId);
+        foreach (var recipient in recipients)
+        {
+            _notificationOutbox.Enqueue(new AccessNotificationOutbox
+            {
+                OutboxId = Guid.NewGuid(),
+                Type = type,
+                RecipientUserId = recipient,
+
+                SubjectPatientId = recipient == request.RecipientPatientId
+                    ? null
+                    : request.RecipientPatientId,
+
+                RequestId = request.RequestId,
+                OccurredAt = occurredAt
+            });
+        }
+    }
 }
 
