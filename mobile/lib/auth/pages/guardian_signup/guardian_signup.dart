@@ -125,7 +125,7 @@ class _GuardianSignupState extends State<GuardianSignup> {
                           child: Column(
                             
                             children: [
-                              BarAuth(array:arr,title: "إنشاء حساب جديد",subtitle:currentindex<2? "أكمل الخطوات التالية لإنشاء حسابك":null,index: currentindex,
+                              BarAuth(array:arr,title: "إضافة حساب تحت الوصاية",subtitle:currentindex<2? "أدخل بيانات الشخص التابع لإضافته لحسابك.":null,index: currentindex,
                               ontap:(){
                                 cubit.guardiannothingfieldstep3();
                               } ,),
