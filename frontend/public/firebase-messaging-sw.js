@@ -32,8 +32,11 @@ self.addEventListener("notificationclick", (event) => {
   const d = event.notification.data || {};
   const fcm = d.FCM_MSG && d.FCM_MSG.data ? d.FCM_MSG.data : {};
   const requestId = d.requestId || fcm.requestId;
+  const submissionId = d.submissionId || fcm.submissionId;
   const base = self.registration.scope;
-  const url = base + "dashboard/access" + (requestId ? "?request=" + encodeURIComponent(requestId) : "");
+   const url = submissionId
+    ? base + "lab-results/?submission=" + encodeURIComponent(submissionId)
+    : base + "dashboard/access" + (requestId ? "?request=" + encodeURIComponent(requestId) : "");
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) {

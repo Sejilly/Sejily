@@ -137,6 +137,8 @@ export interface NotificationDto {
   isRead: boolean;
   createdAt: string;
   requestId: number | null;
+  /** Lab-results submission id; only sent for lab notifications */
+  submissionId?: number | null;
   subjectPatientId: number | null;
 }
 

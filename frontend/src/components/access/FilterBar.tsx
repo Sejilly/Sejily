@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 export type Option = { value: string; label: string };
 
-function FilterMenu({
+export function FilterMenu({
   label,
   value,
   options,
