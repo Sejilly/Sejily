@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:mobile/accesspermissions/cubitstates/cibitstateonerequst/cubit.dart';
+import 'package:mobile/accesspermissions/cubitstates/cubitstatesallrequist/cubit.dart';
+import 'package:mobile/accesspermissions/widgets/accesspermissions_card.dart';
+import 'package:mobile/navigationbar.dart';
 
 class AccessrequestdetailsHeadder extends StatelessWidget {
   final bool isregected,isaccepted,isexpired;
-  const AccessrequestdetailsHeadder({super.key,required this.isregected, required this.isaccepted, required this.isexpired});
+  final String status;
+  const AccessrequestdetailsHeadder({super.key,required this.isregected, required this.isaccepted, required this.isexpired, required this.status});
 
   @override
   Widget build(BuildContext context) {
@@ -12,9 +18,10 @@ class AccessrequestdetailsHeadder extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Color(0xffffffff),boxShadow: [BoxShadow(color: Color(0xff000000).withOpacity(0.05),blurRadius: 15,spreadRadius: 0)]),
 
-      child: Padding(
-        padding: const EdgeInsets.only(bottom:  12,top: 20 ,right:24,left: 24 ),
-        child: Expanded(
+      child: Expanded(
+        
+        child: Padding(
+          padding: const EdgeInsets.only(bottom:  12,top: 20 ,right:24,left: 24 ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -22,7 +29,9 @@ class AccessrequestdetailsHeadder extends StatelessWidget {
                         children: [
                           GestureDetector(
                             onTap:(){
-                          Navigator.pop(context);
+                          context.read<Accesspermissionscubit>().load(status);
+                          if(Navigator.canPop(context)){Navigator.pop(context);}
+                          else{Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder: (_)=>Navigationbar()), (route)=>false);}
                                             } ,
                            
                               child: SvgPicture.asset('assets/images/icons/homescreen/eva_arrow-back-outline.svg')),

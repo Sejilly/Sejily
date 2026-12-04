@@ -7,8 +7,8 @@ import 'package:mobile/functionstimedate.dart';
 
 class AccesspermissionsCard extends StatelessWidget {
    final Accesspermissionitem item;
-   
-   const AccesspermissionsCard({super.key, required this.item});
+   final String status;
+   const AccesspermissionsCard({super.key, required this.item, required this.status});
  
      String _time(Accesspermissionitem i){
       switch (i.status){
@@ -41,7 +41,7 @@ class AccesspermissionsCard extends StatelessWidget {
                                           
                                       },
                                       pageBuilder:(_, __, ___){
-                                        return item.isEmergency?Emergencyrequistdetails(accessRequestId: item.requestId,):AccessrequestdetailsScreen(accessRequestId: item.requestId,);
+                                        return item.isEmergency?Emergencyrequistdetails(status: status,accessRequestId: item.requestId,):AccessrequestdetailsScreen(status: status,accessRequestId: item.requestId,);
                                         
                                       } ));
         },

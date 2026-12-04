@@ -30,35 +30,38 @@ class Notificationcard extends StatelessWidget {
   Widget build(BuildContext context) {
      String filename=(type=='AccessRequested'||type=='RequestAccepted')?'access':(type=='LabResult'||type=='MedicalVisit')?'report':(type=='EmergencyAccess')?'light':'hugeicons_system_update';
 
-    return GestureDetector(
-      onTap: ontap,
-      child: Row(
-       
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-        isread?const SizedBox(width: 8, height: 8,):
-         SvgPicture.asset('assets/images/icons/notifications/notificationcard/Ellipse 1.svg'),
-         const SizedBox(width: 8,),
-         SvgPicture.asset('assets/images/icons/notifications/notificationcard/$filename.svg'),
-         const SizedBox(width: 12,),
-        Expanded(
-          child:   Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-             children: [
-               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                 children: [
-                   Expanded(child: Text.rich( TextSpan(text: title ,style:const TextStyle(color: Color(0xff0B192C) ) ,))),
-                   Text.rich(TextSpan(text:  _timeAgo(time) ,style:const TextStyle(color: Color(0xff475569) ) ))
-                 ],
-               ),
-                 Text.rich(TextSpan(text: body ,style:const TextStyle(color: Color(0xff475569),fontSize: 12 )))
-             ],
-          
-           ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: GestureDetector(
+        onTap: ontap,
+        child: Row(
+         
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+          isread?const SizedBox(width: 8, height: 8,):
+           SvgPicture.asset('assets/images/icons/notifications/notificationcard/Ellipse 1.svg'),
+           const SizedBox(width: 8,),
+           SvgPicture.asset('assets/images/icons/notifications/notificationcard/$filename.svg'),
+           const SizedBox(width: 12,),
+          Expanded(
+            child:   Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+               children: [
+                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                   children: [
+                     Expanded(child: Text.rich( TextSpan(text: title ,style:const TextStyle(color: Color(0xff0B192C) ) ,))),
+                     Text.rich(TextSpan(text:  _timeAgo(time) ,style:const TextStyle(color: Color(0xff475569) ) ))
+                   ],
+                 ),
+                   Text.rich(TextSpan(text: body ,style:const TextStyle(color: Color(0xff475569),fontSize: 12 )))
+               ],
+            
+             ),
+          ),
+         
+          ],
         ),
-       
-        ],
       ),
     );
   }

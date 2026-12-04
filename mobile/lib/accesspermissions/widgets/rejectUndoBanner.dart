@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
 class Rejectundobanner extends StatefulWidget {
+  final String namedoctor;
   final int seconds;
   final VoidCallback rejectUndo;
   final bool isRevoking;
   final bool isemergency;
-  const Rejectundobanner({super.key, required this.seconds, required this.rejectUndo,  this.isRevoking=false,  this.isemergency=false});
+  const Rejectundobanner({super.key, required this.seconds, required this.rejectUndo,  this.isRevoking=false,  this.isemergency=false, required this.namedoctor});
 
   @override
   State<Rejectundobanner> createState() => _RejectundobannerState();
@@ -52,7 +53,7 @@ class _RejectundobannerState extends State<Rejectundobanner> {
                            mainAxisAlignment: MainAxisAlignment.start,
                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                             Text(widget.isemergency?'تم إرسال البلاغ للإدارة للمراجعة': 'تم ${widget.isRevoking?'إلغاء وصول':'رفض طلب'} د. أحمد سمير.',style: TextStyle(color: Color(0xff0B192C),fontSize: 14)),
+                             Text(widget.isemergency?'تم إرسال البلاغ للإدارة للمراجعة': 'تم ${widget.isRevoking?'إلغاء وصول':'رفض طلب'} د. ${widget.namedoctor}.',style: TextStyle(color: Color(0xff0B192C),fontSize: 14)),
                              SizedBox(height: 2,),
                              Text( ' هل تريد التراجع؟',style: TextStyle(color: Color(0xff475569),fontSize: 12)),
                             ],

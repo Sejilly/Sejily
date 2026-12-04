@@ -104,7 +104,7 @@ class _AccesspermissionsScreenState extends State<AccesspermissionsScreen> {
                         
                         controller: _scroll,
                         itemCount: state.items.length,
-                        itemBuilder:(context, index) =>AccesspermissionsCard(item: state.items[index],)),
+                        itemBuilder:(context, index) =>AccesspermissionsCard(status: typesstatus[selectionoption],item: state.items[index],)),
                         
                       ),
                   ),

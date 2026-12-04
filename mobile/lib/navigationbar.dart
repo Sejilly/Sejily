@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile/accesspermissions/cubitstates/cibitstateonerequst/cubit.dart';
 import 'package:mobile/accesspermissions/pages/accesspermissions_screen.dart';
+import 'package:mobile/auth/pages/guardian_signup/guardian_signup.dart';
 import 'package:mobile/homepag/cubitstate/banner/cubit.dart';
 import 'package:mobile/homepag/homeScreen.dart';
 import 'package:mobile/main.dart';
+import 'package:mobile/medical_checkups/medical_checkups_screen.dart';
 import 'package:mobile/notification/cubitstates/cubit.dart';
 import 'package:mobile/notification/push_service.dart';
 
@@ -35,7 +37,7 @@ class _NavigationbarState extends State<Navigationbar> {
   
   @override
   Widget build(BuildContext context) {
-    List pages=[HomeScreen(fun: () { setState(() {crruntindex=1; index=2;}); },),AccesspermissionsScreen(index: index,),const SizedBox(),const SizedBox()];
+    List pages=[HomeScreen(fun: () { setState(() {crruntindex=1; index=2;}); },),AccesspermissionsScreen(index: index,),const MedicalCheckupsScreen(),GuardianSignup()];
     return Scaffold(
       backgroundColor: Color(0xffF8FAFC),
       body: pages[crruntindex],
@@ -111,7 +113,7 @@ class _NavigationbarState extends State<Navigationbar> {
                     ),
                     activeIcon: Padding(
                       padding: const EdgeInsets.only(bottom:  8.0),
-                      child: SvgPicture.asset('assets/images/icons/navigationbar/clarity_flask-line.svg',colorFilter: ColorFilter.mode(Color(0xff2B6CB0), BlendMode.srcIn),),
+                      child: SvgPicture.asset('assets/images/icons/navigationbar/clarity_flask-solid.svg',),
                     )
                   ,label: "الفحوصات"),
              

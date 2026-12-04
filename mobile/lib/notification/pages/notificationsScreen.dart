@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile/accesspermissions/pages/Emergencyrequistdetails.dart';
 import 'package:mobile/accesspermissions/pages/accessrequestdetails_screen.dart';
+import 'package:mobile/auth/cubitstates.dart/cubite.dart';
 import 'package:mobile/auth/pages/auth_type_screen.dart';
 import 'package:mobile/navigationbar.dart';
 import 'package:mobile/notification/cubitstates/cubit.dart';
@@ -36,9 +37,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return AccessrequestdetailsScreen(accessRequestId: requestId,);
       default:
       return null;}}
-  void _open(String type,int? requestId){
+  Future<void> _open(String type,int? requestId,int?subjectid)async{
  final pages=page(requestId, type);
  if(pages==null)return;
+  final ok=await context.read<Cubiteauth>().ensureAccount(subjectid);
+    if(ok&&mounted)
 {Navigator.push(context, PageRouteBuilder(
               transitionDuration: const Duration(milliseconds: 300),
               reverseTransitionDuration: const Duration(milliseconds: 300),
@@ -234,15 +237,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ],
                             ),
                            
-                            const SizedBox(height: 20,),
+                            
                              Notificationcard(isread:cubit.notifications[index].isRead, type: cubit.notifications[index].type, title: cubit.notifications[index].title, body: cubit.notifications[index].body, time: cubit.notifications[index].createdAt,
                              ontap: ()async {
                                await cubit.markread(item: cubit.notifications[index]);
                                if(!mounted)return;
-                               _open(cubit.notifications[index].type,cubit.notifications[index].requestId);
+                               await _open(cubit.notifications[index].type,cubit.notifications[index].requestId,cubit.notifications[index].subjectPatientId);
                                
                              },),
-                             const SizedBox(height: 20,),
+                             
                              Container(decoration: BoxDecoration(border: Border.all(color: const Color(0xffCBD5E1),width: .5)),)
                            ],
                          );
