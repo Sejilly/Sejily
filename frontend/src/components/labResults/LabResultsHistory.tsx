@@ -71,7 +71,6 @@ export function LabResultsHistory() {
     const out = submissions.filter(
       (s) =>
         (!filters.workplace || s.workplace === filters.workplace) &&
-        (!filters.examType || s.examType === filters.examType) &&
         (!q || normalizeArabic(s.patientName).includes(q)),
     );
     const time = (s: LabSubmission) => parseUtc(s.sentAt).getTime();
