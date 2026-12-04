@@ -16,6 +16,6 @@ class Notificationitem{
    body: item['body'],
     isRead: item['isRead'], 
   createdAt:DateTime.parse(item['createdAt']).toLocal() ,
-  requestId: item['requestId'] as int?,
-  subjectPatientId: item['subjectPatientId'] as int?);
+  requestId: item['requestId'] ,
+  subjectPatientId: item['subjectPatientId'] );
 }
