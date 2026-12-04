@@ -14,7 +14,7 @@ class Notificationcubit extends Cubit<NotificationsState>{
   int unreadcount=0;
   Timer? _timer;
   List<Notificationitem> _parse(dynamic list)=>
-   (list as List).map((e)=>Notificationitem.fromjson(e as Map<String,dynamic>)).toList();
+   (list as List).map((e)=>Notificationitem.fromjson( Map<String,dynamic>.from(e))).toList();
    String?nextcursor;
   void _error(Object e) {
   bool unauthorized = false;

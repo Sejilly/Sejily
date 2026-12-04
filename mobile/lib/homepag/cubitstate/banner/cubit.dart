@@ -16,8 +16,8 @@ class Bannercubit extends Cubit<Bannerstates>{
     if (state is Bannerintit) emit(Bannerloading());
     try{
       var response=await server.get('/api/home/banner');
-      var data= response.data as Map<String,dynamic>;
-      final item=data['item'] as Map<String,dynamic>?;
+      var data=   Map<String,dynamic>.from(response.data);
+      final item= data['item']==null?null:Map<String,dynamic>.from(data['item']);
       final count =data['count'] as int;
       if(count<=0||item==null){emit(Bannerempty()); return;}
       
