@@ -14,6 +14,8 @@ const font = Vazirmatn({
 export const metadata: Metadata = {
   title: "سجلّي",
   description: "إنشاء حساب جديد",
+  manifest: "/Sejily/manifest.json",
+  icons: { icon: "/Sejily/logo-192.png", apple: "/Sejily/logo-192.png" },
 };
 
 export const viewport: Viewport = {
