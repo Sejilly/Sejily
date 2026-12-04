@@ -36,7 +36,7 @@ function Circle({
     <span
       className={cn(
         "grid shrink-0 place-items-center rounded-full font-semibold",
-        small ? "size-10 text-sm" : "size-11 text-xl",
+        small ? "size-8 text-xs sm:size-9 sm:text-sm" : "size-11 text-xl",
         error
           ? ""
           : active
@@ -52,7 +52,7 @@ function Circle({
   className="shrink-0"
 />
 ) : done ? (
-  <CheckIcon width={44} height={44} className="text-white" />
+  <CheckIcon width={small ? 22 : 44} height={small ? 22 : 44} className="text-white" />
 ) : (
   index + 1
 )}
@@ -80,12 +80,12 @@ export function Stepper() {
     <nav aria-label="خطوات إنشاء الحساب">
       {/* Mobile / tablet */}
       <div className="lg:hidden">
-        <ol className="flex items-center">
+        <ol className="flex w-full min-w-0 items-center">
           {STEPS.map((s, i) => (
             <li
               key={s.key}
               aria-current={i === current ? "step" : undefined}
-              className="flex flex-1 items-center last:flex-none"
+              className="flex min-w-0 flex-1 items-center last:flex-none"
             >
               <Circle
                 index={i}
@@ -98,7 +98,7 @@ export function Stepper() {
                 <span
                   aria-hidden
                   className={cn(
-                    "mx-3 h-0.5 flex-1 rounded",
+                    "mx-1 h-0.5 min-w-0 flex-1 rounded sm:mx-2",
                     i < current ? "bg-brand-blue" : "bg-line",
                   )}
                 />
@@ -109,8 +109,10 @@ export function Stepper() {
           ))}
         </ol>
 
-        <p className="mt-3 text-sm font-semibold text-ink">
-          {`الخطوة ${current + 1} من ${STEPS.length} · ${STEPS[current].label}`}
+        <p className="mt-2 flex flex-wrap items-center gap-x-1 text-xs font-semibold leading-5 text-ink sm:mt-3 sm:text-sm">
+          <span>{`الخطوة ${current + 1} من ${STEPS.length}`}</span>
+          <span aria-hidden className="text-disabled">·</span>
+          <span>{STEPS[current].label}</span>
         </p>
       </div>
 
@@ -145,7 +147,7 @@ export function Stepper() {
               <div
                 aria-hidden
                 className={cn(
-                  "my-3 ms-[19px] h-19 w-0.5",
+                  "my-2.5 ms-[21px] h-14 w-0.5",
                   i < current ? "bg-brand-blue" : "bg-line",
                 )}
               />

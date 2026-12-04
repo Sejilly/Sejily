@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import DatePicker from "react-datepicker";
+import { BsExclamationCircleFill } from "react-icons/bs";
 import type { Locale } from "date-fns";
 import { cn } from "@/lib/cn";
 
@@ -17,6 +18,7 @@ type DatePickerOptions = {
   dateFormat?: string;
   placeholderText?: string;
   calendarStartDay?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  maxDate?: Date;
 };
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
@@ -35,13 +37,13 @@ export const shellClass = (
   hasDatePicker?: boolean,
 ) =>
   cn(
-    "relative flex h-12 items-center rounded-lg border bg-white transition-colors",
+    "relative flex h-12.5 w-full min-w-0 items-center rounded-lg border bg-white transition-colors",
     !hasDatePicker && "overflow-hidden",
     "focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/20",
     success
       ? "border-emerald-600 border ring-emerald-600/20"
       : invalid
-        ? "border-danger"
+        ? "border-danger shadow-[0_0_6px_rgba(185,28,28,0.25)]"
         : "border-line",
     disabled && "bg-surface",
   );
@@ -62,7 +64,7 @@ export const TextInput = forwardRef<HTMLInputElement, Props>(
     const datePickerRef = useRef<DatePicker>(null);
 
     const inputClass = cn(
-      "h-full min-w-0 flex-1 bg-transparent px-4 py-3 text-sm text-ink outline-none",
+      "h-full min-w-0 flex-1 bg-transparent px-3 py-3 text-base text-ink outline-none sm:px-4 sm:text-sm",
       "placeholder:text-disabled disabled:text-disabled read-only:text-disabled",
       numeric && "text-right",
       className,
@@ -112,6 +114,7 @@ export const TextInput = forwardRef<HTMLInputElement, Props>(
                 datePicker.placeholderText ?? rest.placeholder
               }
               calendarStartDay={datePicker.calendarStartDay}
+              maxDate={datePicker.maxDate}
               disabled={rest.disabled}
               readOnly={rest.readOnly}
               required={rest.required}
@@ -124,6 +127,8 @@ export const TextInput = forwardRef<HTMLInputElement, Props>(
               wrapperClassName="h-full min-w-0 flex-1"
               className={cn(inputClass, "w-full")}
               calendarClassName="!font-sans"
+              popperPlacement="bottom-end"
+              popperClassName="register-datepicker-popper"
             />
           </>
         ) : (
@@ -150,6 +155,13 @@ export const TextInput = forwardRef<HTMLInputElement, Props>(
               className={inputClass}
               {...rest}
             />
+            {invalid && (
+              <BsExclamationCircleFill
+                aria-hidden
+                size={24}
+                className="me-4 shrink-0 text-be-error"
+              />
+            )}
           </>
         )}
       </div>
