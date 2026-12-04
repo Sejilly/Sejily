@@ -27,7 +27,10 @@ export function getToken(): string | null {
 
 export function clearToken() {
   try {
-    sessionStorage.removeItem(TOKEN_KEY);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(TOKEN_KEY);
+      window.localStorage.removeItem(TOKEN_KEY);
+    }
   } catch {
 
   }
@@ -122,8 +125,15 @@ export async function request<T>(url: string, { method = "GET", body, signal }: 
   const headers: Record<string, string> = {
     "ngrok-skip-browser-warning": "true",
   };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
+
+  const requestBody: BodyInit | undefined = body === undefined
+    ? undefined
+    : isFormData
+      ? body as FormData
+      : JSON.stringify(body);
 
   let res: Response;
   try {
@@ -131,7 +141,7 @@ export async function request<T>(url: string, { method = "GET", body, signal }: 
       method,
       signal,
       headers: Object.keys(headers).length ? headers : undefined,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: requestBody,
       cache: "no-store",
     });
   } catch (e) {

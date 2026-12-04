@@ -1,6 +1,10 @@
 import type { AppNotification, NotificationKind } from "@/features/notifications/types";
 import { apiFetch } from "./client";
 import type { NotificationDto, NotificationsPageDto } from "./types";
+import * as mock from "@/features/notifications/mock";
+
+/** Set NEXT_PUBLIC_MOCK_NOTIFICATIONS=true in .env.local to preview the menu without a backend. */
+const MOCK = process.env.NEXT_PUBLIC_MOCK_NOTIFICATIONS === "true";
 
 const KIND: Record<string, NotificationKind> = {
   RequestAccepted: "accepted",
@@ -8,6 +12,9 @@ const KIND: Record<string, NotificationKind> = {
   AccessClosed: "ended",
   AccessExpired: "expired",
   AccessExtended: "extended",
+  // Lab doctor notifications. NOTE: confirm these type names with the backend.
+  VerificationExpired: "verification_expired",
+  FileRejected: "file_rejected",
 };
 
 function parseUtc(iso: string): number {
@@ -23,6 +30,7 @@ export function toNotification(n: NotificationDto): AppNotification {
     createdAt: parseUtc(n.createdAt),
     read: n.isRead,
     requestId: n.requestId == null ? null : String(n.requestId),
+    submissionId: n.submissionId == null ? null : String(n.submissionId),
   };
 }
 
@@ -30,6 +38,7 @@ export async function listNotifications(
   cursor?: string | null,
   limit = 20,
 ): Promise<{ items: AppNotification[]; nextCursor: string | null }> {
+  if (MOCK) return mock.list();
   const qs = new URLSearchParams({ limit: String(limit) });
   if (cursor) qs.set("cursor", cursor);
   const page = await apiFetch<NotificationsPageDto>(`/api/notifications?${qs}`);
@@ -49,14 +58,17 @@ export async function listExtendedRequestIds(): Promise<Set<string>> {
 }
 
 export async function getUnreadCount(): Promise<number> {
+  if (MOCK) return mock.unreadCount();
   const r = await apiFetch<{ count: number }>("/api/notifications/unread-count");
   return r.count;
 }
 
 export async function markRead(id: string): Promise<void> {
+  if (MOCK) return mock.read(id);
   await apiFetch(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
 }
 
 export async function markAllRead(): Promise<void> {
+  if (MOCK) return mock.readAll();
   await apiFetch("/api/notifications/read-all", { method: "POST" });
 }

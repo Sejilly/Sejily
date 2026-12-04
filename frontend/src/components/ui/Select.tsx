@@ -16,7 +16,7 @@ export function Select({ options, placeholder, invalid, className, ...rest }: Pr
         aria-invalid={invalid || undefined}
         aria-describedby={invalid && rest.id ? `${rest.id}-error` : undefined}
         className={cn(
-          "h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-4 text-sm text-disabled outline-none",
+          "h-full w-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-3 text-base text-disabled outline-none sm:px-4 sm:text-sm",
           rest.value ? "text-ink" : "text-muted",
           className,
         )}

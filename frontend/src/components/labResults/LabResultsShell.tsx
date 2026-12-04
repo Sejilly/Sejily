@@ -86,7 +86,7 @@ export function LabResultsShell({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
             <Topbar title={titleFor(pathname)} crumbs={crumbsFor(pathname)} onMenu={() => setMobileOpen(true)} />
-                <main className="flex-1 px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
+                <main className="min-w-0 w-full flex-1 bg-[#F8FAFC] px-3 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
                 <PushSetup />
                 {children}
                 </main>

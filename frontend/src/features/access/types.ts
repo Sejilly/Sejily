@@ -18,7 +18,7 @@ export type AccessRequest = {
   endReason?: "closed" | "expired" | null;
 };
 
-export type Workplace = { id: string; name: string; supportsEmergencyAccess: boolean };
+export type Workplace = { id: string; name: string; supportsEmergencyAccess: boolean; workplaceType?: string };
 
 export type Doctor = { name: string; specialty: string };
 

@@ -1,5 +1,6 @@
 
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { extractSpecialty, saveSpecialty } from "@/lib/auth/role";
 
 const ACCOUNT_TYPE = "Doctor";
 
@@ -21,7 +22,7 @@ export async function login(
   password: string
 ): Promise<LoginResult> {
   try {
-    const data = await apiFetch<{ token: string }>(
+    const data = await apiFetch<{ token: string; specialization?: string }>(
       "/api/Auth/login/doctor",
       {
         method: "POST",
@@ -31,6 +32,7 @@ export async function login(
 
     if (data?.token) {
       sessionStorage.setItem("sejily_token", data.token);
+      saveSpecialty(extractSpecialty(data, data.token));
     }
 
     return { ok: true };

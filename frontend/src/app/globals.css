@@ -35,8 +35,29 @@
 
 html,
 body {
+  width: 100%;
+  max-width: 100%;
   background: #fff;
   color: var(--color-ink);
+}
+
+/* Registration pages should never create horizontal scrolling on small screens. */
+.register-datepicker-popper {
+  z-index: 60 !important;
+  max-width: calc(100vw - 1rem);
+}
+.register-datepicker-popper .react-datepicker {
+  max-width: calc(100vw - 1rem);
+}
+.register-datepicker-popper .react-datepicker__month-container {
+  max-width: 100%;
+}
+
+@media (max-width: 359px) {
+  .register-datepicker-popper .react-datepicker {
+    transform: scale(.92);
+    transform-origin: top right;
+  }
 }
 
 /* Native date input: hide the browser icon, keep the whole field clickable */

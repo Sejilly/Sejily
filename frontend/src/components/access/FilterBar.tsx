@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 export type Option = { value: string; label: string };
 
-function FilterMenu({
+export function FilterMenu({
   label,
   value,
   options,
@@ -45,7 +45,7 @@ function FilterMenu({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex h-10 cursor-pointer items-center gap-2 px-3 text-sm whitespace-nowrap hover:bg-surface",
+          "flex h-9 cursor-pointer items-center gap-2 px-4 text-sm whitespace-nowrap hover:bg-surface",
           isSet ? "font-semibold text-brand-blue" : "text-secondary",
         )}
       >
@@ -91,7 +91,7 @@ type Props = {
 export function FilterBar({ filters, workplaces, onChange }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <label className="relative block w-full sm:w-72">
+      <label className="relative block w-full sm:w-86">
         <span className="sr-only">بحث باسم المريض</span>
         <LuSearch className="pointer-events-none absolute start-3 top-1/2 size-4.5 -translate-y-1/2 text-disabled" />
         <input
@@ -99,7 +99,7 @@ export function FilterBar({ filters, workplaces, onChange }: Props) {
           value={filters.query}
           onChange={(e) => onChange({ query: e.target.value })}
           placeholder="ابحث بإسم المريض..."
-          className="h-10 w-full rounded-lg border font-normal border-line bg-white ps-10 pe-3 text-sm text-ink outline-none placeholder:text-disabled focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
+          className="h-9 w-full rounded-lg border font-normal border-line bg-white ps-10 pe-3 text-sm text-ink outline-none placeholder:text-disabled focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
         />
       </label>
 

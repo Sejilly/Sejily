@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { LuBellRing, LuX } from "react-icons/lu";
-import { enablePush, listenForeground, NOTIFICATIONS_EVENT, pushState, refreshPush, type PushState } from "@/lib/push/webPush";
+import {
+  enablePush,
+  listenForeground,
+  NOTIFICATIONS_EVENT,
+  pushState,
+  refreshPush,
+  showForegroundNotification,
+  type PushState,
+} from "@/lib/push/webPush";
 
 const DISMISS_KEY = "sejily_push_banner_dismissed";
 
@@ -15,13 +23,17 @@ export function PushSetup() {
     setState(pushState());
     try { setDismissed(sessionStorage.getItem(DISMISS_KEY) === "1"); } catch { setDismissed(false); }
 
-    refreshPush();
+    void refreshPush();
 
     let off = () => {};
     let alive = true;
-    listenForeground(() => window.dispatchEvent(new Event(NOTIFICATIONS_EVENT))).then((u) => {
-      if (alive) off = u; else u();
+    listenForeground((payload) => {
+      window.dispatchEvent(new Event(NOTIFICATIONS_EVENT));
+      void showForegroundNotification(payload);
+    }).then((unsubscribe) => {
+      if (alive) off = unsubscribe; else unsubscribe();
     });
+
     return () => { alive = false; off(); };
   }, []);
 

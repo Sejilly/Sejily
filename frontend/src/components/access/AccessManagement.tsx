@@ -149,24 +149,26 @@ export function AccessManagement() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-360 space-y-6">
+    <div className="mx-auto flex w-full max-w-360 flex-col gap-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h1 className="text-2xl font-bold text-ink">إدارة الوصول</h1>
           <p className="text-base font-normal text-secondary">متابعة حالة طلباتك وإرسال طلبات وصول جديدة للمرضى</p>
         </div>
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-brand-green px-5 text-base font-semibold text-white transition-colors hover:bg-brand-green-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green"
+          className="inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-xl bg-brand-green px-4 text-base font-semibold text-white transition-colors hover:bg-brand-green-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green"
         >
           <LuPlus className="size-5" />
           إنشاء طلب وصول جديد
         </button>
       </div>
 
+      <div className="flex flex-col gap-8">
       <StatusTabs value={tab} counts={counts} onChange={setTab} />
 
+      <div className="flex flex-col gap-5">
       <FilterBar
         filters={filters}
         workplaces={workplaceNames}
@@ -185,6 +187,8 @@ export function AccessManagement() {
       ) : (
         <AccessTable rows={rows} loading={loading} onView={(r) => setSelectedId(r.id)} />
       )}
+      </div>
+      </div>
 
       <CreateRequestModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={handleCreated} />
 
