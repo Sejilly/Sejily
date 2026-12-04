@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile/accesspermissions/pages/accessrequestdetails_screen.dart';
+import 'package:mobile/auth/cubitstates.dart/cubite.dart';
 import 'package:mobile/homepag/cubitstate/banner/cubit.dart';
 import 'package:mobile/homepag/cubitstate/banner/states.dart';
 import 'package:mobile/functionstimedate.dart';
@@ -17,19 +18,23 @@ class AccessRequestCard extends StatefulWidget {
 
 class _AccessRequestCardState extends State<AccessRequestCard> {
  
-  _opennotification({required int accessRequestId} ){Navigator.push(context, PageRouteBuilder(
-                                      transitionDuration: const Duration(milliseconds: 300),
-                                      reverseTransitionDuration: const Duration(milliseconds: 300),
-                                      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                                        return FadeTransition(
-                                          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                                          child: child,);
-                                          
-                                      },
-                                      pageBuilder:(_, __, ___){
-                                        return AccessrequestdetailsScreen(accessRequestId: accessRequestId,) ; 
-                                        
-                                      } ));}
+  _opennotification({required int accessRequestId,int? subjectid} )async{
+    debugPrint('OPEN request=$accessRequestId subject=$subjectid');
+   final ok=await context.read<Cubiteauth>().ensureAccount(subjectid);
+    if(ok&&mounted)
+   { Navigator.push(context, PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            child: child,);
+            
+        },
+        pageBuilder:(_, __, ___){
+          return AccessrequestdetailsScreen(accessRequestId: accessRequestId,) ; 
+          
+        } ));}}
   @override
   Widget build(BuildContext context) {
     
@@ -94,7 +99,7 @@ class _AccessRequestCardState extends State<AccessRequestCard> {
                                       minimumSize:Size.zero,
                                       backgroundColor:Color(0xff146851),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
-                                    onPressed:(){  _opennotification(accessRequestId: state.requestId);},
+                                    onPressed:(){  _opennotification(subjectid: state.subjectPatientId,accessRequestId: state.requestId);},
                                     child:   const Text('عرض' ,style: TextStyle(fontWeight:FontWeight.w400,fontSize: 12,color: Color(0xffFFFFFF) ),),),
                           )
                           

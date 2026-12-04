@@ -32,6 +32,7 @@ dev_dependencies:
   flutter_lints: ^4.0.0
   flutter_native_splash: ^2.4.4
   change_app_package_name: ^1.5.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -49,6 +50,7 @@ flutter:
     - assets/images/icons/notifications/notificationcard/
     - assets/images/icons/notifications/
     - assets/json/icd11.json 
+    - assets/images/icons/medical_checkups/
 
   fonts:
     - family: Vazirmatin
@@ -79,6 +81,10 @@ flutter_native_splash:
   android_12:
     color: "#ffffff"
     image: assets/images/transparent.png
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/images/sejilly_logo.png"
 
 
   

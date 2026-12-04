@@ -7,6 +7,11 @@ import 'package:mobile/notification/push_service.dart';
 import 'package:mobile/server.dart';
 
 class Cubiteauth extends Cubit<Stateauth> {
+  int? parentId,activeId;
+  List<Map<String,dynamic>>accounts=[];
+  String?activename;
+  bool canswitch=false;
+  
   String? requestId;
    int? dependentId;
    String? healthid;
@@ -194,6 +199,8 @@ class Cubiteauth extends Cubit<Stateauth> {
         );
         await const  FlutterSecureStorage().write(key: 'token',value: Response.data['token']);
         PushService.registrationdivice();
+        await getsession(); 
+       
         emit(Loginsuccess());
       }catch(e){
          if(e is DioException){
@@ -204,6 +211,23 @@ class Cubiteauth extends Cubit<Stateauth> {
           else emit(Loginerror());
          }else emit(Loginerror());
       }}
+
+
+      Future<void> getsession()async{
+        try{
+          final Response=await server.get('/api/account/session');
+          final data=Response.data;
+          activeId=data['activeAccount']['userId'];
+          activename =data['activeAccount']['fullName'];
+          accounts= List<Map<String,dynamic>>.from(data['accounts']??[]);
+          parentId=data['loggedInAs']['userId'];
+          canswitch=data['canSwitch'];
+           emit(Sessionloded());
+        }catch(e){
+          debugPrint('session error: $e');
+
+        }
+      }
    
      void  Forgetpassword({required id,required number})async{
       emit(Forgetloading());
@@ -416,7 +440,44 @@ class Cubiteauth extends Cubit<Stateauth> {
       try{
         await PushService.logoutdevice();
         await FlutterSecureStorage().delete(key: 'token');
+        PushService.stopListeners();
+        
       }catch(e){}
+      activeId=null;
+      parentId=null;
+      canswitch=false;
+      accounts=[];
+      activename=null;
+      emit(Sessionloded());
+    }
+    
+    
+    Future< bool > sswitch(int id)async{
+      try{
+        final Response=await server.post('/api/account/switch/$id');
+        final token=Response.data['token'];
+        if(token==null)return false;
+        {await  const  FlutterSecureStorage().write(key: 'token',value: Response.data['token']);}
+       await  getsession();
+        debugPrint('data=${Response.data}  swiiiiiiiiiiiiiiiiiiiiitch success ');
+        return true;
+      }catch(e){
+        debugPrint('data=$e  swiiiiiiiiiiiiiiiiiiiiitch faild ');
+        return false;
+       
+      }
+    }
+    
+    
+    
+    Future< bool >ensureAccount(int? subjectPatientId)async{
+      if(activeId==null)await getsession();
+      final target=subjectPatientId??parentId;
+       if(target==null||target==activeId)return true;
+      
+       return sswitch(target);
+        
+    
     }
     
     
@@ -427,11 +488,4 @@ class Cubiteauth extends Cubit<Stateauth> {
     
     
     
-    
-    
-    
-    
-    
-    
-    
-    }
+}

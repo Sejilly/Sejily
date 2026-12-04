@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile/auth/pages/sign_in/sign_in.dart';
 import 'package:mobile/button.dart';
+import 'package:mobile/navigationbar.dart';
 
 class SuccessProcess extends StatelessWidget {
   final String title;
@@ -48,7 +49,8 @@ class SuccessProcess extends StatelessWidget {
                 SizedBox(height: 80,),
                 Buttonn(width: double.infinity, text: 'ابدأ الآن', onPressed: () {
                   if(issignup)
-                  { Navigator.pushReplacement(context, MaterialPageRoute(builder: (_)=>SignIn()));} },),
+                  { Navigator.pushReplacement(context, MaterialPageRoute(builder: (_)=>SignIn()));}
+                  else{Navigator.pushReplacement(context, MaterialPageRoute(builder: (_)=>const Navigationbar()));} },),
                 SizedBox(height: 16,)
               ],
             ),

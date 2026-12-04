@@ -29,6 +29,10 @@ class Resetpassloading extends Stateauth{}
 class Resetpassexpired extends Stateauth{}
 class Resetpasserror extends Stateauth{}
 class Resetpasssuccess extends Stateauth{}
+class Sessionloded extends Stateauth{
+  int  stamp=DateTime.now().microsecondsSinceEpoch;
+
+}
 
 
 class verificationkinshiploading extends Stateauth{}

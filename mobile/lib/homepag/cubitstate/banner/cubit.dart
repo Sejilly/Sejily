@@ -27,7 +27,10 @@ class Bannercubit extends Cubit<Bannerstates>{
       requestId: item['requestId'] as int,  
       doctorName: item['doctorName'], 
       workplaceName: item['workplaceName'],
+      subjectPatientId: item['subjectPatientId'],
+      subjectName: item['subjectName'],
       remainingTime: remainingTime ));
+      debugPrint('BANNER raw: ${response.data}', wrapWidth: 1024);
     }catch(e){
        if(e is DioException){
         debugPrint('error ${e.response?.statusCode} data ${e.response?.data}');
