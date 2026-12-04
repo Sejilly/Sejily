@@ -18,6 +18,18 @@ self.addEventListener("notificationclick", (event) => {
     return value === undefined ? null : String(value);
   };
 
+  const submissionId = firstValue(
+    notificationData.submissionId,
+    notificationData.SubmissionId,
+    notificationData.submissionID,
+    nestedData.submissionId,
+    nestedData.SubmissionId,
+    nestedData.submissionID,
+    fcmData.submissionId,
+    fcmData.SubmissionId,
+    fcmData.submissionID
+  );
+
   const requestId = firstValue(
     notificationData.requestId,
     notificationData.RequestId,
@@ -54,22 +66,21 @@ self.addEventListener("notificationclick", (event) => {
 
   const appBase = self.registration.scope;
 
-  const targetUrl = new URL(
-    "dashboard/access/",
-    appBase
-  );
+  let targetUrl;
+  if (submissionId) {
+    targetUrl = new URL("lab-results/", appBase);
+    targetUrl.searchParams.set("submission", submissionId);
+  } else {
+    targetUrl = new URL("dashboard/access/", appBase);
+    targetUrl.searchParams.set("fromPush", "1");
 
-  targetUrl.searchParams.set("fromPush", "1");
+    if (requestId) {
+      targetUrl.searchParams.set("request", requestId);
+    }
 
-  if (requestId) {
-    targetUrl.searchParams.set("request", requestId);
-  }
-
-  if (notificationId) {
-    targetUrl.searchParams.set(
-      "notificationId",
-      notificationId
-    );
+    if (notificationId) {
+      targetUrl.searchParams.set("notificationId", notificationId);
+    }
   }
 
   event.waitUntil(
@@ -162,6 +173,11 @@ self.addEventListener("push", (event) => {
           data.accessRequestId,
           data.AccessRequestId
         ),
+        submissionId: firstValue(
+          data.submissionId,
+          data.SubmissionId,
+          data.submissionID
+        ),
       },
     })
   );
@@ -247,6 +263,12 @@ messaging.onBackgroundMessage((payload) => {
     data.AccessRequestId
   );
 
+  const submissionId = firstValue(
+    data.submissionId,
+    data.SubmissionId,
+    data.submissionID
+  );
+
   return self.registration.showNotification(title, {
     body,
     icon: getAssetUrl("logo-192.png"),
@@ -257,29 +279,7 @@ messaging.onBackgroundMessage((payload) => {
       ...data,
       notificationId,
       requestId,
+      submissionId,
     },
   });
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const d = event.notification.data || {};
-  const fcm = d.FCM_MSG && d.FCM_MSG.data ? d.FCM_MSG.data : {};
-  const requestId = d.requestId || fcm.requestId;
-  const submissionId = d.submissionId || fcm.submissionId;
-  const base = self.registration.scope;
-   const url = submissionId
-    ? base + "lab-results/?submission=" + encodeURIComponent(submissionId)
-    : base + "dashboard/access" + (requestId ? "?request=" + encodeURIComponent(requestId) : "");
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) {
-        if (c.url.startsWith(base) && "focus" in c) {
-          c.navigate(url);
-          return c.focus();
-        }
-      }
-      return self.clients.openWindow(url);
-    }),
-  );
 });

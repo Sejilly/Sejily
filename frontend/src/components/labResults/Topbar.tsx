@@ -18,8 +18,6 @@ export function Topbar({ title, crumbs, onMenu }: TopbarProps) {
   const currentCrumb = hasCrumbs ? crumbs![crumbs!.length - 1] : undefined;
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border-disabled/60 bg-surface px-4 sm:px-6">
-      <div className="flex items-center gap-3">
     <header className="flex h-16 w-full min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border-disabled/60 bg-[#F2F5F9] px-2 sm:gap-2 sm:px-5 lg:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
         <button
@@ -30,26 +28,6 @@ export function Topbar({ title, crumbs, onMenu }: TopbarProps) {
         >
           <LuMenu className="size-5" />
         </button>
-        {crumbs?.length ? (
-          <nav aria-label="مسار التنقل" className="flex items-center gap-3 text-base leading-6.5 font-normal text-ink">
-            {crumbs.map((c, i) => {
-              const last = i === crumbs.length - 1;
-              return (
-                <span key={c.label} className="flex items-center gap-3">
-                  {i > 0 && <span aria-hidden className="text-[#97A2B6]">/</span>}
-                  {c.href && !last ? (
-                    <Link href={c.href} className="text-ink transition-opacity hover:opacity-70">
-                      {c.label}
-                    </Link>
-                  ) : (
-                    <span aria-current={last ? "page" : undefined} className="text-ink">
-                      {c.label}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </nav>
 
         {hasCrumbs && currentCrumb ? (
           <>

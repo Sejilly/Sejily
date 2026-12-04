@@ -1,5 +1,6 @@
 import type { LabSubmission } from "@/features/labResults/types";
 import { MOCK_SUBMISSIONS } from "@/features/labResults/mock";
+import { apiFetch } from "./client";
 
 /**
  * Lab-results history for the signed-in doctor, newest first.
@@ -17,7 +18,7 @@ export async function listSubmissions(signal?: AbortSignal): Promise<LabSubmissi
   await new Promise((r) => setTimeout(r, 250));
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   return [...MOCK_SUBMISSIONS].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
-import { apiFetch } from "./client";
+}
 
 const UPLOAD_PATH = process.env.NEXT_PUBLIC_LAB_TEST_UPLOAD_PATH ?? "/api/lab-results/uploads";
 const SUBMISSIONS_PATH = process.env.NEXT_PUBLIC_LAB_TEST_SUBMISSIONS_PATH ?? "/api/lab-results/submissions";
