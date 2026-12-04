@@ -160,21 +160,6 @@ public class AccessRequestsDev1Controller : ControllerBase
         }
 
 
-        // An emergency request makes no sense when this doctor already has access to this patient
-        // in this workplace, so the doctor is told before the declaration step.
-        if (request.AccessType == AccessType.Emergency &&
-            await HasActiveAccessAsync(
-                doctor.UserId,
-                patient.PatientId,
-                request.WorkplaceId,
-                DateTime.UtcNow))
-        {
-            return Conflict(new
-            {
-                message = "An active access already exists."
-            });
-        }
-
         // This is the date/time displayed in the confirmation step.
         var requestDateTime = DateTime.UtcNow;
 
@@ -1022,8 +1007,9 @@ public class AccessRequestsDev1Controller : ControllerBase
             if (now < request.SentAt.AddHours(48))
                 return "Pending";
 
-            // return "NotAccepted";
-            return "Expired ,no response";
+            // The doctor must not see the difference between a rejected request and one that
+           // nobody answered within 48 hours: both are shown as "not accepted".
+              return "NotAccepted";
         }
 
         // A request without an Access and without a pending state

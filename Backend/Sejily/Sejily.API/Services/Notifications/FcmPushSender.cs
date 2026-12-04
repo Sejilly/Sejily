@@ -96,10 +96,21 @@ public class FcmPushSender : IPushSender
                     ? null
                     : new AndroidNotification { ChannelId = _androidChannelId }
             },
-            // For browsers: clicking the push opens this page. Firebase accepts only https links.
-            Webpush = _webLink == null
-                ? null
-                : new WebpushConfig { FcmOptions = new WebpushFcmOptions { Link = _webLink } }
+            // For browsers. "Urgency: high" asks the push service to deliver now instead of waiting
+            // (a normal push can be held back while the browser or device is idle), and "TTL" keeps
+            // the push for one day if the browser is offline. Clicking the push opens the link, if
+            // one is set (Firebase accepts only https links).
+            Webpush = new WebpushConfig
+            {
+                Headers = new Dictionary<string, string>
+                {
+                    ["Urgency"] = "high",
+                    ["TTL"] = "86400"
+                },
+                FcmOptions = _webLink == null
+                    ? null
+                    : new WebpushFcmOptions { Link = _webLink }
+            }
         };
 
         try
