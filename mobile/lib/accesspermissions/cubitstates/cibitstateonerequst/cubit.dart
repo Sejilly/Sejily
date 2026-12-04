@@ -44,7 +44,7 @@ class OneAccessRequestCubit extends Cubit<OneAccessRequestsState>{
    _currentrequist=accessRequestId;
     try{
       var response=await server.get('/api/access-requests/patient/${accessRequestId}');
-      final data=response.data as Map<String,dynamic>;
+      final data=Map<String,dynamic>.from(response.data);
       
 
     emit(OneAccessRequestLoded(item: Accesspermissionitem.fromjson(data)));

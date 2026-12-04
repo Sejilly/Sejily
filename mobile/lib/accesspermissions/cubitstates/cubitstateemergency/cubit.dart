@@ -37,7 +37,7 @@ class Emergencycubit extends Cubit<EmergencyState>{
    _currentrequist=accessRequestId;
     try{
       var response=await server.get('/api/emergency-reviews/${accessRequestId}');
-      final data=response.data as Map<String,dynamic>;
+      final data= Map<String,dynamic>.from(response.data);
       
 
     emit(EmergencyLoded(item: Modelemergency.fromjson(data)));
@@ -84,7 +84,7 @@ class Emergencycubit extends Cubit<EmergencyState>{
    try{
     final response= await server.post('/api/emergency-reviews/$emergencyRequestId/confirm',);
     final data=response.data;
-     emit(EmergencyLoded(item: Modelemergency.fromjson(data as Map<String,dynamic>)));
+     emit(EmergencyLoded(item: Modelemergency.fromjson( Map<String,dynamic>.from(data))));
    return Actionaccess.success;
    
    }catch(e){
@@ -98,7 +98,7 @@ Future <Actionaccess> denyrequist({required int emergencyRequestId})async{
    try{
     final response= await server.post('/api/emergency-reviews/$emergencyRequestId/deny');
     final data=response.data;
-     emit(EmergencyLoded(item: Modelemergency.fromjson(data as Map<String,dynamic>)));
+     emit(EmergencyLoded(item: Modelemergency.fromjson( Map<String,dynamic>.from(data))));
    return Actionaccess.success;
    
    }catch(e){
@@ -112,7 +112,7 @@ Future <Actionaccess> undodenyrequist({required int emergencyRequestId})async{
    try{
     final response= await server.post('/api/emergency-reviews/$emergencyRequestId/deny/undo');
     final data=response.data;
-     emit(EmergencyLoded(item: Modelemergency.fromjson(data as Map<String,dynamic>)));
+     emit(EmergencyLoded(item: Modelemergency.fromjson( Map<String,dynamic>.from(data))));
    return Actionaccess.success;
    
    }catch(e){
