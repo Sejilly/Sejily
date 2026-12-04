@@ -60,22 +60,24 @@ class _onboarding_ScreenState extends State<onboarding_Screen> {
                
                 child: Padding(
                   padding: const EdgeInsets.all(0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      SizedBox(height: index==0?59:index==1?62:0,),
-                       Image.asset("assets/images/onboarding_screen/Onboarding_Screen_${index+1}.png",),
-                       const SizedBox(height: 70,),
-                       Text(onboard[index].title,style: const TextStyle(fontWeight: FontWeight.bold,fontSize: 20,color: Color(0xff0B192C)),),
-                       Padding(
-                      padding: const EdgeInsets.symmetric(horizontal:30,vertical: 15),
-                      child: SizedBox(
-                        
-                        child: Text(onboard[index].description,textAlign: TextAlign.center,style: const TextStyle(color: Color(0xff475569),fontWeight: FontWeight.normal,fontSize: 16))),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(height: index==0?59:index==1?62:0,),
+                         Image.asset("assets/images/onboarding_screen/Onboarding_Screen_${index+1}.png",),
+                         const SizedBox(height: 70,),
+                         Text(onboard[index].title,style: const TextStyle(fontWeight: FontWeight.bold,fontSize: 20,color: Color(0xff0B192C)),),
+                         Padding(
+                        padding: const EdgeInsets.symmetric(horizontal:30,vertical: 15),
+                        child: SizedBox(
+                          
+                          child: Text(onboard[index].description,textAlign: TextAlign.center,style: const TextStyle(color: Color(0xff475569),fontWeight: FontWeight.normal,fontSize: 16))),
+                      ),
+                                  ],
+                      
                     ),
-              ],
-                    
                   ),
                 ),
               );
