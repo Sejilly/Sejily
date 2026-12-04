@@ -9,7 +9,7 @@ import 'package:mobile/auth/pages/steps/step1.dart';
 import 'package:mobile/auth/pages/steps/step2_guargian.dart';
 import 'package:mobile/auth/pages/steps/step3.dart';
 import 'package:mobile/auth/widgets/bar_auth.dart';
-import 'package:mobile/auth/widgets/button.dart';
+import 'package:mobile/button.dart';
 import 'package:mobile/auth/widgets/termsNotice.dart';
 
 class GuardianSignup extends StatefulWidget {

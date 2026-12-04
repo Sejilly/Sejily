@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile/auth/cubitstates.dart/states.dart';
+import 'package:mobile/notification/push_service.dart';
 import 'package:mobile/server.dart';
 
 class Cubiteauth extends Cubit<Stateauth> {
@@ -192,6 +193,7 @@ class Cubiteauth extends Cubit<Stateauth> {
         }
         );
         await const  FlutterSecureStorage().write(key: 'token',value: Response.data['token']);
+        PushService.registrationdivice();
         emit(Loginsuccess());
       }catch(e){
          if(e is DioException){
@@ -410,7 +412,12 @@ class Cubiteauth extends Cubit<Stateauth> {
       if(e is DioException)
        debugPrint('data=${e.response?.data}');
      emit(Regerror());}}
-    
+    Future<void>logout()async{
+      try{
+        await PushService.logoutdevice();
+        await FlutterSecureStorage().delete(key: 'token');
+      }catch(e){}
+    }
     
     
     

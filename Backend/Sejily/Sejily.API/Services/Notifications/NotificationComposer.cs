@@ -1,3 +1,4 @@
+using Sejily.API.Models.Enums;
 using Sejily.API.Models.Enums.Notifications;
 
 namespace Sejily.API.Services.Notifications;
@@ -27,6 +28,9 @@ public sealed class NotificationRenderData
 
     /// <summary>Real name of the dependent; set when the recipient is a guardian.</summary>
     public string? DependentName { get; init; }
+
+    /// <summary>How the dependent is related to the guardian (father, son, ...); set when the recipient is a guardian.</summary>
+    public RelationshipType? DependentRelationship { get; init; }
 
     public required string WorkplaceName { get; init; }
 
@@ -70,7 +74,7 @@ public class NotificationComposer
             NotificationType.LabResult => ("نتيجة فحص جديدة",
                 $"تم إرسال {d.LabType} إلى ملفك الطبي."),
             NotificationType.GuardianLinked => ("تم ربط حساب جديد",
-                $"تمت إضافة الابن {d.DependentName} بنجاح تحت وصايتك."),
+                $"تمت إضافة {DependentLabel(d)}{d.DependentName} بنجاح تحت وصايتك."),
             NotificationType.MedicalVisit => ("زيارة طبية جديدة",
                 $"أضاف د. {d.DoctorName} تقرير الكشف لسجلك."),
         };
@@ -86,12 +90,12 @@ public class NotificationComposer
         {
             NotificationType.AccessRequested => (
                 d.RecipientRole == NotificationRecipientRole.Guardian
-                    ? $"دكتور {d.DoctorName} أرسل إليك طلب وصول لسجل الابن {d.DependentName}."
+                    ? $"دكتور {d.DoctorName} أرسل إليك طلب وصول لسجل {DependentLabel(d)}{d.DependentName}."
                     : $"دكتور {d.DoctorName} أرسل إليك طلب وصول.",
                 d.DoctorSpecialization),
             NotificationType.EmergencyAccess => (
                 d.RecipientRole == NotificationRecipientRole.Guardian
-                    ? $"دخل الطبيب {d.DoctorName} على سجل الابن {d.DependentName} في حالة طوارئ."
+                    ? $"دخل الطبيب {d.DoctorName} على سجل {DependentLabel(d)}{d.DependentName} في حالة طوارئ."
                     : $"دخل الطبيب {d.DoctorName} على سجلك في حالة طوارئ.",
                 $"تم تسجيل الدخول من {d.WorkplaceName}"),
             _ => Compose(d)
@@ -99,6 +103,25 @@ public class NotificationComposer
 
     private static (string Title, string Body) ComposeAccessRequested(NotificationRenderData d) =>
         d.RecipientRole == NotificationRecipientRole.Guardian
-            ? ($"طلب وصول لسجل الابن {d.DependentName}", $"يرغب د. {d.DoctorName} في الاطلاع على سجلك.")
+            ? ($"طلب وصول لسجل {DependentLabel(d)}{d.DependentName}", $"يرغب د. {d.DoctorName} في الاطلاع على سجلك.")
             : ("طلب وصول جديد", $"يرغب د. {d.DoctorName} في الاطلاع على سجلك.");
+
+    /// <summary>
+    /// The word placed before the dependent's name, with a trailing space, taken from the relationship.
+    /// Example: Father gives "الأب ", Son gives "الابن ". For "Other" (or an unknown value) it is empty,
+    /// so the text just uses the name.
+    /// </summary>
+    private static string DependentLabel(NotificationRenderData d) =>
+        d.DependentRelationship switch
+        {
+            RelationshipType.Father => "الأب ",
+            RelationshipType.Mother => "الأم ",
+            RelationshipType.Son => "الابن ",
+            RelationshipType.Daughter => "الابنة ",
+            RelationshipType.Husband => "الزوج ",
+            RelationshipType.Wife => "الزوجة ",
+            RelationshipType.Brother => "الأخ ",
+            RelationshipType.Sister => "الأخت ",
+            _ => string.Empty
+        };
 }

@@ -19,31 +19,33 @@ type Props = {
 
 export function StatusTabs({ value, counts, onChange }: Props) {
   return (
-    <div role="tablist" aria-label="حالة الطلب" className="flex  border-b border-border-disabled sm:gap-1">
-      {TABS.map((t) => {
-        const selected = value === t.id;
+    <div
+      role="tablist"
+      aria-label="حالة الطلب"
+      className="sj-no-scrollbar flex w-full min-w-0 items-stretch gap-2 overflow-x-auto border-b border-border-disabled sm:gap-8"
+    >
+      {TABS.map((tab) => {
+        const selected = value === tab.id;
         return (
           <button
-            key={t.id}
+            key={tab.id}
             role="tab"
             type="button"
             aria-selected={selected}
-            onClick={() => onChange(t.id)}
+            onClick={() => onChange(tab.id)}
             className={cn(
-              "-mb-px flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 px-1 pb-2.5  transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:pb-3 sm:text-sm",
+              "-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap border-b-2 px-2 pb-2.5 pt-2 text-sm transition-colors sm:min-h-12 sm:gap-2 sm:px-0 sm:py-3 sm:text-base",
               selected
-                ? "border-brand-blue border-b-[3px] text-base font-semibold text-brand-blue"
-                : "border-transparent text-secondary hover:text-ink font-normal text-base",
+                ? "border-brand-blue border-b-[3px] font-semibold text-brand-blue"
+                : "border-transparent font-normal text-secondary hover:text-ink",
             )}
           >
-            <span className="whitespace-nowrap">{t.label}</span>
+            <span>{tab.label}</span>
             <span
-              className={cn(
-                "min-w-7 rounded-md px-1.5 py-0.5 text-center text-base font-normal",
-                selected ? "bg-[#F0F5F9] text-brand-blue" : "bg-surface text-disabled",
-              )}
+              aria-label={`${counts[tab.id]} طلب`}
+              className="inline-flex h-[21px] w-[38px] min-w-[38px] shrink-0 items-center justify-center gap-[10px] rounded-[4px] bg-[#F0F5F9] p-1 px-2 text-center font-sans text-base font-normal leading-[26px] text-[#2B6CB0] [font-variant-numeric:tabular-nums]"
             >
-              {counts[t.id]}
+              {counts[tab.id]}
             </span>
           </button>
         );

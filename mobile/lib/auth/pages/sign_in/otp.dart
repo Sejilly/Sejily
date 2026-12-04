@@ -6,7 +6,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:mobile/auth/cubitstates.dart/cubite.dart';
 import 'package:mobile/auth/cubitstates.dart/states.dart';
 import 'package:mobile/auth/pages/sign_in/Reset_Password.dart';
-import 'package:mobile/auth/widgets/button.dart';
+import 'package:mobile/button.dart';
 
 class OTP extends StatefulWidget {
   

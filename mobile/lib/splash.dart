@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:mobile/accesspermissions/pages/Emergencyrequistdetails.dart';
+import 'package:mobile/accesspermissions/pages/accessrequestdetails_screen.dart';
 import 'package:mobile/auth/pages/Onboarding_Screen.dart';
 import 'package:mobile/navigationbar.dart';
 import 'package:mobile/test.dart';
@@ -17,9 +20,14 @@ class _SplashState extends State<Splash> {
   void initState() {
 
     super.initState();
-    Future.delayed(const Duration(seconds: 3),(){
+    Future.delayed(const Duration(seconds: 3),()async{
      if(!mounted)return;
-     Navigator.pushReplacement(context,MaterialPageRoute(builder: (context)=>onboarding_Screen()));
+     final token=await const FlutterSecureStorage().read(key: 'token');
+     if(!mounted)return;
+
+    
+     Navigator.pushReplacement(context,MaterialPageRoute(builder: (context)=>token==null?const onboarding_Screen():const Navigationbar()));
+    
     });
   }
   @override
