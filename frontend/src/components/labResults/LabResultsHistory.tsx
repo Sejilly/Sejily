@@ -14,7 +14,7 @@ import { ApiError } from "@/lib/api/client";
 import { listSubmissions } from "@/lib/api/labResults";
 import { ROUTES } from "@/lib/routes";
 
-const EMPTY_FILTERS: LabFilters = { query: "", sort: "", workplace: "", examType: "" };
+const EMPTY_FILTERS: LabFilters = { query: "", sort: "", workplace: ""};
 const LOAD_FAILED = "تعذر تحميل سجل الفحوصات.";
 
 export function LabResultsHistory() {
@@ -71,7 +71,6 @@ export function LabResultsHistory() {
     const out = submissions.filter(
       (s) =>
         (!filters.workplace || s.workplace === filters.workplace) &&
-        (!filters.examType || s.examType === filters.examType) &&
         (!q || normalizeArabic(s.patientName).includes(q)),
     );
     const time = (s: LabSubmission) => parseUtc(s.sentAt).getTime();

@@ -1,5 +1,4 @@
 import type { LabSubmission } from "@/features/labResults/types";
-import { EXAM_TYPE_LABEL } from "@/features/labResults/constants";
 import { formatTableDate } from "@/features/access/format";
 import { cn } from "@/lib/cn";
 
@@ -8,7 +7,6 @@ const COLUMNS: Array<{ label: string; className?: string }> = [
   { label: "الرقم القومي" },
   { label: "جهة العمل", className: "hidden lg:table-cell" },
   { label: "تاريخ الإرسال" },
-  { label: "نوع الفحص", className: "hidden lg:table-cell" },
   { label: "إجراءات", className: "!text-center" },
 ];
 
@@ -56,10 +54,6 @@ function CardList({ rows, loading, onView }: Props) {
               <dd className="mt-0.5 text-ink">
                 <span dir="ltr" className="inline-block tabular-nums">{s.nationalId}</span>
               </dd>
-            </div>
-            <div>
-              <dt className="text-secondary">نوع الفحص</dt>
-              <dd className="mt-0.5 text-ink">{EXAM_TYPE_LABEL[s.examType]}</dd>
             </div>
             <div className="col-span-2">
               <dt className="text-secondary">جهة العمل</dt>
@@ -134,7 +128,6 @@ function DataTable({ rows, loading, onView }: Props) {
                 </td>
                 <td className="hidden px-4 py-3.5 lg:table-cell lg:px-5">{s.workplace}</td>
                 <td className="px-4 py-3.5 whitespace-nowrap lg:px-5">{formatTableDate(s.sentAt)}</td>
-                <td className="hidden px-4 py-3.5 lg:table-cell lg:px-5">{EXAM_TYPE_LABEL[s.examType]}</td>
                 <td className="px-4 py-3.5 lg:px-5 text-center">
                   <button
                     type="button"

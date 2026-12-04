@@ -27,4 +27,4 @@ export type LabSubmission = {
   files: LabFile[];
 };
 
-export type LabFilters = { query: string; sort: string; workplace: string; examType: string };
+export type LabFilters = { query: string; sort: string; workplace: string;};
