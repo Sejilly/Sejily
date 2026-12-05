@@ -18,13 +18,13 @@ class Bannercubit extends Cubit<Bannerstates>{
       var response=await server.get('/api/home/banner');
       var data=   Map<String,dynamic>.from(response.data);
       final item= data['item']==null?null:Map<String,dynamic>.from(data['item']);
-      final count =data['count'] as int;
+      final count =data['count'] ;
       if(count<=0||item==null){emit(Bannerempty()); return;}
       
       final expireddate=DateTime.parse(item['expiresAt'] as String).toLocal();
       final remainingTime=expireddate.difference(DateTime.now());
       emit(Bannersuccess(count: count,
-      requestId: item['requestId'] as int,  
+      requestId: item['requestId'] ,  
       doctorName: item['doctorName'], 
       workplaceName: item['workplaceName'],
       subjectPatientId: item['subjectPatientId'],

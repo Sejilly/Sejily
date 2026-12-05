@@ -16,7 +16,7 @@ class Accesspermissionscubit extends Cubit<AccessRequestsState>{
   
  
   List<Accesspermissionitem> _parse(dynamic list)=>
-   (list['requests'] as List).map((e)=>Accesspermissionitem.fromjson( Map<String,dynamic>.from(e))).toList();
+   (List.from(list['requests'])  ).map((e)=>Accesspermissionitem.fromjson( Map<String,dynamic>.from(e))).toList();
   
    void _error(var e){
     if(e is DioException){

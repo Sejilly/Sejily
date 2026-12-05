@@ -1,5 +1,5 @@
 import 'dart:async';
-
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -55,14 +55,16 @@ class PushService {
                 },
                 pageBuilder:(_, __, ___)=>pages));
     }}
-  static final FirebaseMessaging _fm=FirebaseMessaging.instance;
+  static  FirebaseMessaging get _fm=>FirebaseMessaging.instance;
   static Future<void>  registrationdivice()async{
+    if(kIsWeb)return;
     await _fm.requestPermission();
     final token=await _fm.getToken();
     if(token==null)return;
      await _sendtoken(token);
   }
   static Future<void> _sendtoken(String token)async{
+    if(kIsWeb)return;
     try{
      await server.post('/api/devices',data: {'token':token,'platform':'android'});
       debugPrint('PUSH: device registered');
@@ -70,6 +72,7 @@ class PushService {
     }catch(e){ debugPrint('PUSH register error: $e');}
   }
   static Future<void> logoutdevice()async{
+    if(kIsWeb)return;  
     final token=await _fm.getToken();
     if(token==null)return;
     try{
@@ -80,6 +83,7 @@ class PushService {
     }
   }
   static Future<void> Listeners({required GlobalKey<NavigatorState> navKey,required void Function() onForegroundMessage})async{
+    if(kIsWeb)return;
     if(_listeners)return;
     _listeners=true;
     _onmassege= FirebaseMessaging.onMessage.listen((m){
@@ -103,6 +107,7 @@ class PushService {
 
   }
   static void stopListeners(){
+    if(kIsWeb)return;
     _onmassege?.cancel();
     _onopenmassege?.cancel();
     _onmassege=null;
