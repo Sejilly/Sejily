@@ -109,6 +109,14 @@ public class AccessRequestsDev1Controller : ControllerBase
             return Forbid();
         }
 
+        if (request.NationalId == doctor.User.NationalID)
+        {
+            return BadRequest(new
+            {
+                message = "You cannot request access to your own patient record."
+            });
+        }
+
         // Emergency access is allowed only from government hospitals.
         if (request.AccessType == AccessType.Emergency &&
             workplace.Type != MedicalWorkplaceType.GovernmentHospital)
@@ -126,7 +134,7 @@ public class AccessRequestsDev1Controller : ControllerBase
             {
                 PatientId = u.Id,
                 u.FullName,
-                userName= u.NationalID,
+                userName = u.NationalID,
             })
             .FirstOrDefaultAsync();
 
@@ -135,14 +143,6 @@ public class AccessRequestsDev1Controller : ControllerBase
             return NotFound(new
             {
                 message = "No patient was found with this National ID."
-            });
-        }
-
-        if (patient.userName == doctor.User.NationalID)
-        {
-            return BadRequest(new
-            {
-                message = "You cannot request access to your own patient record."
             });
         }
 
@@ -192,10 +192,6 @@ public class AccessRequestsDev1Controller : ControllerBase
             return validationError;
 
         var now = DateTime.UtcNow;
-
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable);
 
         var hasPendingRequest = await _context.AccessRequests
             .AnyAsync(r =>
@@ -253,7 +249,6 @@ public class AccessRequestsDev1Controller : ControllerBase
         _context.AccessRequests.Add(accessRequest);
 
         await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
 
         return Ok(new
         {
@@ -292,7 +287,7 @@ public class AccessRequestsDev1Controller : ControllerBase
             return BadRequest(new
             {
                 message = "You must accept the emergency declaration first."   //later
-            }); 
+            });
         }
 
         var validationError = await ValidatePatientAndWorkplaceAsync(
@@ -322,23 +317,22 @@ public class AccessRequestsDev1Controller : ControllerBase
             await _context.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable);
 
-        var hasActiveEmergencyAccess = await _context.AccessRequests
+        var hasActiveAccess = await _context.AccessRequests
             .Where(r =>
                 r.DoctorId == doctor.UserId &&
                 r.RecipientPatientId == request.PatientId &&
-                r.WorkplaceId == request.WorkplaceId &&
-                r.AccessType == AccessType.Emergency)
+                r.WorkplaceId == request.WorkplaceId)
             .AnyAsync(r =>
                 r.Access != null &&
                 r.Access.ClosedAt == null &&
                 (r.Access.ExpiresAt == null ||
                  r.Access.ExpiresAt > now));
 
-        if (hasActiveEmergencyAccess)
+        if (hasActiveAccess)
         {
             return Conflict(new
             {
-                message = "An active emergency access already exists."
+                message = "An active access already exists."
             });
         }
 
@@ -452,7 +446,7 @@ public class AccessRequestsDev1Controller : ControllerBase
         [FromQuery] int? workplaceId = null,
         [FromQuery] AccessType? accessType = null,
         [FromQuery] DateTime? fromDate = null,
-       // [FromQuery] DateTime? toDate = null,
+        // [FromQuery] DateTime? toDate = null,
         [FromQuery] string? patientName = null
        )
     {
@@ -493,7 +487,7 @@ public class AccessRequestsDev1Controller : ControllerBase
                 s.Equals(status, StringComparison.OrdinalIgnoreCase));
 
         // 3. Validate pagination.
-       
+
         /*if (fromDate.HasValue &&
             toDate.HasValue &&
             fromDate.Value > toDate.Value)
@@ -530,19 +524,19 @@ public class AccessRequestsDev1Controller : ControllerBase
                 r.SentAt >= fromDate.Value);
         }*/
 
-       /* if (toDate.HasValue)
-        {
-            query = query.Where(r =>
-                r.SentAt <= toDate.Value);
-        }*/
+        /* if (toDate.HasValue)
+         {
+             query = query.Where(r =>
+                 r.SentAt <= toDate.Value);
+         }*/
 
-       /* if (!string.IsNullOrWhiteSpace(patientName))
-        {
-            var search = patientName.Trim();
+        /* if (!string.IsNullOrWhiteSpace(patientName))
+         {
+             var search = patientName.Trim();
 
-            query = query.Where(r =>
-                r.RecipientPatient.User.FullName.Contains(search)); 
-        }*/
+             query = query.Where(r =>
+                 r.RecipientPatient.User.FullName.Contains(search)); 
+         }*/
 
         // 6. Load related data needed for the list.
         var requests = await query
@@ -607,7 +601,7 @@ public class AccessRequestsDev1Controller : ControllerBase
 
         // 12. Apply pagination.
         var result = items
-            
+
             .Select(x => new
             {
                 RequestId = x.Request.RequestId,
