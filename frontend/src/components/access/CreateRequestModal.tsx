@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { TextInput } from "@/components/ui/TextInput";
-import { formatTableDate, toLocalIso } from "@/features/access/format";
+import { formatTableDate } from "@/features/access/format";
 import type { AccessRequest, AccessType, Doctor, PatientLookup, Workplace } from "@/features/access/types";
 import { createRequest, listWorkplaces, lookupPatient } from "@/lib/api/access";
 import { GENERIC_ERROR, NATIONAL_ID_REQUIRED_ERROR, toEnglishDigits } from "@/features/auth/lib/validators";
@@ -101,7 +101,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
   const [patient, setPatient] = useState<PatientLookup | null>(null);
   const [submitError, setSubmitError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [openedAt, setOpenedAt] = useState(() => toLocalIso(new Date()));
+  const [openedAt, setOpenedAt] = useState(() => new Date().toISOString());
   const [workplaces, setWorkplaces] = useState<Workplace[]>([]);
   const [doctor, setDoctor] = useState<Doctor>({ name: "", specialty: "" });
   const [loadError, setLoadError] = useState("");
@@ -138,7 +138,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
     setPatient(null);
     setSubmitError("");
     setBusy(false);
-    setOpenedAt(toLocalIso(new Date()));
+    setOpenedAt(new Date().toISOString());
   };
 
   const close = () => {
@@ -178,7 +178,7 @@ export function CreateRequestModal({ open, onClose, onCreated }: Props) {
     setPatient(found.patient);
     setDoctor({ name: found.patient.doctorName, specialty: found.patient.specialization });
     setSubmitError("");
-    setOpenedAt(toLocalIso(new Date()));
+    setOpenedAt(new Date().toISOString());
     setStep(2);
   };
 
