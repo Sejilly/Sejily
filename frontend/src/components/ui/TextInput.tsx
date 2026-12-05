@@ -127,7 +127,7 @@ export const TextInput = forwardRef<HTMLInputElement, Props>(
               wrapperClassName="h-full min-w-0 flex-1"
               className={cn(inputClass, "w-full")}
               calendarClassName="!font-sans"
-              popperPlacement="bottom-end"
+              popperPlacement="bottom"
               popperClassName="register-datepicker-popper"
             />
           </>
