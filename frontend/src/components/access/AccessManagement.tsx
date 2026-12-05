@@ -14,6 +14,7 @@ import type { AccessRequest, StatusFilter } from "@/features/access/types";
 import { endAccess, getRequest, listRequests } from "@/lib/api/access";
 import { ApiError } from "@/lib/api/client";
 import { listExtendedRequestIds } from "@/lib/api/notifications";
+import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { ROUTES } from "@/lib/routes";
 
 const EMPTY_FILTERS: Filters = { query: "", sort: "", workplace: "", type: "" };
@@ -64,6 +65,26 @@ export function AccessManagement() {
       alive = false;
     };
   }, [reloadKey]);
+
+  // Silent background refresh: no spinner, keeps already-loaded detail fields of each row.
+  const selectedRef = useRef(selectedId);
+  useEffect(() => {
+    selectedRef.current = selectedId;
+  });
+  useAutoRefresh(async () => {
+    const [rows, ids] = await Promise.all([listRequests(), listExtendedRequestIds().catch(() => null)]);
+    setRequests((prev) => {
+      const old = new Map(prev.map((x) => [x.id, x]));
+      return rows.map((r) => ({ ...old.get(r.id), ...r }));
+    });
+    if (ids) setExtendedIds(ids);
+    setLoadError("");
+    const id = selectedRef.current;
+    if (id) {
+      const full = await getRequest(id).catch(() => null);
+      if (full) setRequests((prev) => prev.map((x) => (x.id === full.id ? { ...x, ...full } : x)));
+    }
+  });
 
   useEffect(() => {
     if (!selectedId) return;
