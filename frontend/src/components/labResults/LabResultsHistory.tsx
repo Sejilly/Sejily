@@ -12,6 +12,7 @@ import { normalizeArabic, parseUtc } from "@/features/access/format";
 import type { LabFilters, LabSubmission } from "@/features/labResults/types";
 import { ApiError } from "@/lib/api/client";
 import { listSubmissions } from "@/lib/api/labResults";
+import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { ROUTES } from "@/lib/routes";
 
 const EMPTY_FILTERS: LabFilters = { query: "", sort: "", workplace: ""};
@@ -50,6 +51,13 @@ export function LabResultsHistory() {
       });
     return () => ctrl.abort();
   }, [reloadKey]);
+
+  // Silent background refresh (no spinner).
+  useAutoRefresh(async () => {
+    const rows = await listSubmissions();
+    setSubmissions(rows);
+    setLoadError("");
+  });
 
   // Deep link from a notification: /lab-results?submission=ID opens that submission's files.
   // Derived from the URL (no effect); `dismissed` stops a closed modal from re-opening until the URL is cleared.

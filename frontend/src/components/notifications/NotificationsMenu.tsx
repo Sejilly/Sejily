@@ -14,6 +14,7 @@ import { groupNotifications, relativeTime } from "@/features/notifications/forma
 import type { AppNotification, NotificationKind } from "@/features/notifications/types";
 import { getUnreadCount, listNotifications, markAllRead, markRead } from "@/lib/api/notifications";
 import { NOTIFICATIONS_EVENT } from "@/lib/push/webPush";
+import { DATA_CHANGED_EVENT } from "@/lib/hooks/useAutoRefresh";
 import { cn } from "@/lib/cn";
 import { ROUTES } from "@/lib/routes";
 
@@ -88,6 +89,7 @@ export function NotificationsMenu() {
 
   useEffect(() => {
     let alive = true;
+    let primed = false;
     const tick = async () => {
       if (document.hidden) return;
       try {
@@ -96,6 +98,8 @@ export function NotificationsMenu() {
         const grew = count > lastCount.current;
         lastCount.current = count;
         setUnread(count);
+        if (grew && primed) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+        primed = true;
         if (grew && openRef.current) refresh();
       } catch {
       }
