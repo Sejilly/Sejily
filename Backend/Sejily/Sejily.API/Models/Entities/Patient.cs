@@ -22,4 +22,7 @@ public class Patient
     public ICollection<MedicalEncounter> MedicalEncounters { get; set; } = [];
     public ICollection<MedicationUsage> Medications { get; set; } = [];
     public ICollection<string> PatientEntryMedications { get; set; } = [];
+    //f7
+    public ICollection<ExamSubmission> ExamSubmissions { get; set; }
+    = new List<ExamSubmission>();
 }

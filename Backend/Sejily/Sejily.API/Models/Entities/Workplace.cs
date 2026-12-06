@@ -16,4 +16,7 @@ public class Workplace
 
     public ICollection<DoctorWorkplace> Doctors { get; set; }
         = new List<DoctorWorkplace>();
+    //f7
+    public ICollection<ExamSubmission> ExamSubmissions { get; set; }
+    = new List<ExamSubmission>();
 }

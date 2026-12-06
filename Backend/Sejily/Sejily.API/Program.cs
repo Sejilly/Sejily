@@ -3,14 +3,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using Sejily.API.Application.Features.DependencyInjection;
 using Sejily.API.Application.AccessRequests;
+using Sejily.API.Application.Features.DependencyInjection;
 using Sejily.API.Application.Repositories.DependencyInjection;
 using Sejily.API.Data;
 using Sejily.API.Extensions;
 using Sejily.API.Infrastructure.Diseases.JsonProviders.DependencyInjection;
 using Sejily.API.Models.Entities;
 using Sejily.API.Services;
+using Sejily.API.Services.Interfaces;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Channels;
@@ -141,6 +142,10 @@ public class Program
         }
     });
         });
+
+
+        //f7
+        builder.Services.AddScoped<IExamFileStorageService, ExamFileStorageService>();
 
         builder.Services.AddScoped<IDependentService, DependentService>();
         builder.Services.AddScoped<IPatientHealthService, PatientHealthService>();
