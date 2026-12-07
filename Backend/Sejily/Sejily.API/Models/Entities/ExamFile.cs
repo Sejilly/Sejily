@@ -3,7 +3,7 @@ using Sejily.API.Models.Enums.F7Request;
 
 namespace Sejily.API.Models.Entities
 {
-    public class ExamFile
+    public partial class ExamFile
     {
         public int Id { get; set; }
 
@@ -33,6 +33,12 @@ namespace Sejily.API.Models.Entities
         public DateTime? SentAt { get; set; }
 
         public DateTime? AddedToRecordAt { get; set; }
+
+        // Set when the patient (or the expiry worker) makes the verification final.
+        public DateTime? VerificationDecidedAt { get; set; }
+
+        // Protects the per-file decision from concurrent patient requests and the expiry worker.
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
         // AI processing
         public ExamProcessingStatus ProcessingStatus { get; set; }

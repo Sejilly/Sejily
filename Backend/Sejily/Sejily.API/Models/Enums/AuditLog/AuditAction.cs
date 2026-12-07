@@ -32,5 +32,11 @@ public enum AuditAction
     // F7 exam explanation (the explain endpoint)
     ExamExplanationGenerated = 24,
     ExamExplanationInsufficientData = 25,
-    ExamExplanationFailed = 26
+    ExamExplanationFailed = 26,
+
+    // F7 patient verification and record access
+    ExamFileVerified = 27,
+    ExamFileRejected = 28,
+    ExamFileVerificationExpired = 29,
+    ExamFilePdfDownloaded = 30
 }
