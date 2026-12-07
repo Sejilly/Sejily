@@ -686,6 +686,119 @@ namespace Sejily.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AddedToRecordAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("BodyPartEntered")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ExamName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("FileRef")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("LinkedOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("ProcedureDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ProcessingStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SubmissionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileHash");
+
+                    b.HasIndex("SubmissionId");
+
+                    b.ToTable("ExamFiles");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamSubmission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReportType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WorkplaceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("WorkplaceId");
+
+                    b.ToTable("ExamSubmissions");
+                });
+
             modelBuilder.Entity("Sejily.API.Models.Entities.GuardianPatient", b =>
                 {
                     b.Property<int>("GuardianId")
@@ -1684,6 +1797,44 @@ namespace Sejily.API.Migrations
                     b.Navigation("RespondedByUser");
                 });
 
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamFile", b =>
+                {
+                    b.HasOne("Sejily.API.Models.Entities.ExamSubmission", "Submission")
+                        .WithMany("Files")
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Submission");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamSubmission", b =>
+                {
+                    b.HasOne("Sejily.API.Models.Entities.Doctor", "Doctor")
+                        .WithMany("ExamSubmissions")
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sejily.API.Models.Entities.Patient", "Patient")
+                        .WithMany("ExamSubmissions")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sejily.API.Models.Entities.Workplace", "Workplace")
+                        .WithMany("ExamSubmissions")
+                        .HasForeignKey("WorkplaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Workplace");
+                });
+
             modelBuilder.Entity("Sejily.API.Models.Entities.GuardianPatient", b =>
                 {
                     b.HasOne("Sejily.API.Models.Entities.Patient", "Guardian")
@@ -1915,7 +2066,14 @@ namespace Sejily.API.Migrations
                 {
                     b.Navigation("Encounters");
 
+                    b.Navigation("ExamSubmissions");
+
                     b.Navigation("Workplaces");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamSubmission", b =>
+                {
+                    b.Navigation("Files");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.MedicalEncounter", b =>
@@ -1930,6 +2088,8 @@ namespace Sejily.API.Migrations
                     b.Navigation("Dependents");
 
                     b.Navigation("Diseases");
+
+                    b.Navigation("ExamSubmissions");
 
                     b.Navigation("FamilyDiseases");
 
@@ -1950,6 +2110,8 @@ namespace Sejily.API.Migrations
             modelBuilder.Entity("Sejily.API.Models.Entities.Workplace", b =>
                 {
                     b.Navigation("Doctors");
+
+                    b.Navigation("ExamSubmissions");
                 });
 #pragma warning restore 612, 618
         }

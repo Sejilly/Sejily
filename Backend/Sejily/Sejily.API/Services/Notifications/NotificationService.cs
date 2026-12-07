@@ -42,6 +42,8 @@ public class NotificationService : INotificationService
         int? subjectPatientId = null,
         int? requestId = null,
         Guid? sourceOutboxId = null,
+        int? submissionId = null,
+        int? examFileId = null,
         CancellationToken cancellationToken = default)
     {
         // An outbox message is delivered once even for notification types that may otherwise repeat.
@@ -81,6 +83,8 @@ public class NotificationService : INotificationService
             SubjectPatientId = subjectPatientId,
             RequestId = requestId,
             SourceOutboxId = sourceOutboxId,
+            SubmissionId = submissionId,
+            ExamFileId = examFileId,
             CreatedAt = _timeProvider.GetUtcNow().UtcDateTime,
             IsRead = false
         };
