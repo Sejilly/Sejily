@@ -139,7 +139,13 @@ public class ExamDetailsService : IExamDetailsService
 
         try
         {
-            return System.Text.Json.JsonSerializer.Deserialize<List<ExplanationItemView>>(json);
+            // The stored payload is written in camelCase ("observationId"), so the
+            // property names must match case-insensitively.
+            return System.Text.Json.JsonSerializer.Deserialize<List<ExplanationItemView>>(json,
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
         }
         catch (System.Text.Json.JsonException)
         {

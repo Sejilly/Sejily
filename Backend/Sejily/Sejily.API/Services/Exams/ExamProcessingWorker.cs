@@ -174,28 +174,25 @@ public class ExamProcessingWorker : BackgroundService
 
             if (file.ProcessingStatus == ExamProcessingStatus.NotStarted)
             {
-                var requestId = Guid.NewGuid();
+                var claimRequestId = Guid.NewGuid();
                 var claimed = await db.ExamFiles
                     .Where(f => f.Id == examFileId
                                 && f.ProcessingStatus == ExamProcessingStatus.NotStarted)
                     .ExecuteUpdateAsync(u => u
                         .SetProperty(f => f.ProcessingStatus, ExamProcessingStatus.Processing)
                         .SetProperty(f => f.ProcessingAttemptCount, 1)
-                        .SetProperty(f => f.AiRequestId, requestId)
+                        .SetProperty(f => f.AiRequestId, claimRequestId)
                         .SetProperty(f => f.AiJobId, (string?)null), stoppingToken);
                 if (claimed == 0)
                 {
                     return; // someone else took it between the scan and the claim
                 }
 
-                audit.Add(new AuditEntry(
+                audit.Add(
                     AuditAction.ExamProcessingStarted,
-                    RequestId: null,
-                    SubjectPatientId: file.Submission.PatientId,
-                    EntityType: "ExamFile",
-                    EntityId: examFileId,
-                    WorkplaceId: file.Submission.WorkplaceId,
-                    CorrelationId: ExamCorrelation.ForFile(examFileId)));
+                    examFileId,
+                    file.Submission.PatientId,
+                    file.Submission.WorkplaceId);
                 await db.SaveChangesAsync(stoppingToken);
 
                 continue; // reload and go to the submit step
@@ -253,7 +250,7 @@ public class ExamProcessingWorker : BackgroundService
 
                     continue; // retry with a fresh attempt
                 }
-                catch (HttpRequestException ex)
+                catch (HttpRequestException)
                 {
                     _logger.LogWarning("Exam file {ExamFileId}: submit failed with a network error.",
                         examFileId);
@@ -327,7 +324,7 @@ public class ExamProcessingWorker : BackgroundService
 
                     break;
                 }
-                catch (HttpRequestException ex)
+                catch (HttpRequestException)
                 {
                     _logger.LogWarning("Exam file {ExamFileId}: poll failed with a network error.",
                         examFileId);
@@ -450,23 +447,33 @@ public class ExamProcessingWorker : BackgroundService
         var now = clock.GetUtcNow().UtcDateTime;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+        // Values hoisted out of the expression tree: null propagating operators,
+        // 'is' patterns and calls with optional arguments are illegal in trees.
+        var extractionMethod = response.Document?.ExtractionMethod;
+        var documentLanguage = response.Document?.Language;
+        var pageCount = response.Document?.Pages;
+        var qualityScore = response.Document?.QualityScore;
+        var reportDate = ParseReportDate(response.Report?.ReportDate);
+        var warningsJson = response.Warnings is { Count: > 0 }
+            ? JsonSerializer.Serialize(response.Warnings)
+            : null;
+
         var updated = await db.ExamFiles
             .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
             .ExecuteUpdateAsync(u => u
                 .SetProperty(f => f.ProcessingStatus, ExamProcessingStatus.Success)
                 .SetProperty(f => f.ProcessedAt, now)
                 .SetProperty(f => f.Explainable, response.Explainable)
-                .SetProperty(f => f.ExtractionMethod, response.Document?.ExtractionMethod)
-                .SetProperty(f => f.DocumentLanguage, response.Document?.Language)
-                .SetProperty(f => f.PageCount, response.Document?.Pages)
-                .SetProperty(f => f.QualityScore, response.Document?.QualityScore)
-                .SetProperty(f => f.ReportDate, ParseReportDate(response.Report?.ReportDate))
+                .SetProperty(f => f.ExtractionMethod, extractionMethod)
+                .SetProperty(f => f.DocumentLanguage, documentLanguage)
+                .SetProperty(f => f.PageCount, pageCount)
+                .SetProperty(f => f.QualityScore, qualityScore)
+                .SetProperty(f => f.ReportDate, reportDate)
                 .SetProperty(f => f.DictionaryVersion, response.DictionaryVersion)
                 .SetProperty(f => f.ContractVersion, response.ContractVersion)
                 .SetProperty(f => f.ExtractionModelVersion, response.ModelVersion)
                 .SetProperty(f => f.ExtractionPromptVersion, response.PromptVersion)
-                .SetProperty(f => f.WarningsJson,
-                    response.Warnings is { Count: > 0 } ? JsonSerializer.Serialize(response.Warnings) : null)
+                .SetProperty(f => f.WarningsJson, warningsJson)
                 .SetProperty(f => f.AiExtractionResponseJson, rawJson), ct);
         if (updated == 0)
         {
@@ -511,19 +518,16 @@ public class ExamProcessingWorker : BackgroundService
             });
         }
 
-        audit.Add(new AuditEntry(
+        audit.Add(
             AuditAction.ExamProcessingCompleted,
-            RequestId: null,
-            SubjectPatientId: submission.PatientId,
-            EntityType: "ExamFile",
-            EntityId: examFileId,
-            WorkplaceId: submission.WorkplaceId,
-            Details: new
+            examFileId,
+            submission.PatientId,
+            submission.WorkplaceId,
+            details: new
             {
                 observationCount = response.Observations?.Count ?? 0,
                 hasRadiology = response.Radiology is not null
-            },
-            CorrelationId: ExamCorrelation.ForFile(examFileId)));
+            });
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -538,24 +542,34 @@ public class ExamProcessingWorker : BackgroundService
         var now = clock.GetUtcNow().UtcDateTime;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+        // Values hoisted out of the expression tree (same rules as PersistSuccessAsync).
+        var explainable = response.Explainable ?? false;
+        var extractionMethod = response.Document?.ExtractionMethod;
+        var documentLanguage = response.Document?.Language;
+        var pageCount = response.Document?.Pages;
+        var qualityScore = response.Document?.QualityScore;
+        var reportDate = ParseReportDate(response.Report?.ReportDate);
+        var warningsJson = response.Warnings is { Count: > 0 }
+            ? JsonSerializer.Serialize(response.Warnings)
+            : null;
+
         var updated = await db.ExamFiles
             .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
             .ExecuteUpdateAsync(u => u
                 .SetProperty(f => f.ProcessingStatus, ExamProcessingStatus.LowConfidence)
                 .SetProperty(f => f.ProcessedAt, now)
                 // Stored when present, otherwise false (Spec 7 step 5)
-                .SetProperty(f => f.Explainable, response.Explainable ?? false)
-                .SetProperty(f => f.ExtractionMethod, response.Document?.ExtractionMethod)
-                .SetProperty(f => f.DocumentLanguage, response.Document?.Language)
-                .SetProperty(f => f.PageCount, response.Document?.Pages)
-                .SetProperty(f => f.QualityScore, response.Document?.QualityScore)
-                .SetProperty(f => f.ReportDate, ParseReportDate(response.Report?.ReportDate))
+                .SetProperty(f => f.Explainable, explainable)
+                .SetProperty(f => f.ExtractionMethod, extractionMethod)
+                .SetProperty(f => f.DocumentLanguage, documentLanguage)
+                .SetProperty(f => f.PageCount, pageCount)
+                .SetProperty(f => f.QualityScore, qualityScore)
+                .SetProperty(f => f.ReportDate, reportDate)
                 .SetProperty(f => f.DictionaryVersion, response.DictionaryVersion)
                 .SetProperty(f => f.ContractVersion, response.ContractVersion)
                 .SetProperty(f => f.ExtractionModelVersion, response.ModelVersion)
                 .SetProperty(f => f.ExtractionPromptVersion, response.PromptVersion)
-                .SetProperty(f => f.WarningsJson,
-                    response.Warnings is { Count: > 0 } ? JsonSerializer.Serialize(response.Warnings) : null)
+                .SetProperty(f => f.WarningsJson, warningsJson)
                 .SetProperty(f => f.AiExtractionResponseJson, rawJson), ct);
         if (updated == 0)
         {
@@ -563,14 +577,11 @@ public class ExamProcessingWorker : BackgroundService
             return;
         }
 
-        audit.Add(new AuditEntry(
+        audit.Add(
             AuditAction.ExamProcessingLowConfidence,
-            RequestId: null,
-            SubjectPatientId: submission.PatientId,
-            EntityType: "ExamFile",
-            EntityId: examFileId,
-            WorkplaceId: submission.WorkplaceId,
-            CorrelationId: ExamCorrelation.ForFile(examFileId)));
+            examFileId,
+            submission.PatientId,
+            submission.WorkplaceId);
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -608,36 +619,32 @@ public class ExamProcessingWorker : BackgroundService
                 return true; // someone else finalized it; stop
             }
 
-            audit.Add(new AuditEntry(
+            audit.Add(
                 AuditAction.ExamProcessingAttemptFailed,
-                RequestId: null,
-                SubjectPatientId: subjectPatientId,
-                EntityType: "ExamFile",
-                EntityId: examFileId,
-                Details: new { attempt = attemptCount + 1, code, requestId = newRequestId.ToString("D") },
-                CorrelationId: ExamCorrelation.ForFile(examFileId)));
+                examFileId,
+                subjectPatientId,
+                details: new { attempt = attemptCount + 1, code, requestId = newRequestId.ToString("D") });
             await db.SaveChangesAsync(ct);
             return false;
         }
 
+        // Hoisted: DateTime.SpecifyKind is not translatable inside an expression tree.
+        var failedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
         var failed = await db.ExamFiles
             .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
             .ExecuteUpdateAsync(u => u
                 .SetProperty(f => f.ProcessingStatus, ExamProcessingStatus.Failed)
-                .SetProperty(f => f.ProcessedAt, DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc)), ct);
+                .SetProperty(f => f.ProcessedAt, failedAt), ct);
         if (failed == 0)
         {
             return true;
         }
 
-        audit.Add(new AuditEntry(
+        audit.Add(
             AuditAction.ExamProcessingFailed,
-            RequestId: null,
-            SubjectPatientId: subjectPatientId,
-            EntityType: "ExamFile",
-            EntityId: examFileId,
-            Details: new { attempt = attemptCount, code },
-            CorrelationId: ExamCorrelation.ForFile(examFileId)));
+            examFileId,
+            subjectPatientId,
+            details: new { attempt = attemptCount, code });
         await db.SaveChangesAsync(ct);
         return true;
     }
