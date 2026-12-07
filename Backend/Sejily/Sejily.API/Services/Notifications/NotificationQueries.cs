@@ -77,15 +77,22 @@ public class NotificationQueries : INotificationQueries
                 IsRead = n.IsRead,
                 RequestId = n.RequestId,
                 SubjectPatientId = n.SubjectPatientId,
+                SubmissionId = n.SubmissionId,
+                ExamFileId = n.ExamFileId,
+                ExamName = n.ExamFile != null ? n.ExamFile.ExamName : null,
                 RecipientIsDoctor = n.RecipientUser.AccountType == AccountType.Doctor,
                 DoctorName = n.Request != null ? n.Request.Doctor.User.FullName : null,
                 DoctorSpecialization = n.Request != null ? n.Request.Doctor.Specialization : null,
-                WorkplaceName = n.Request != null ? n.Request.Workplace.Name : null,
+                WorkplaceName = n.Request != null
+                    ? n.Request.Workplace.Name
+                    : (n.Submission != null ? n.Submission.Workplace.Name : null),
                 // The name of the patient the record belongs to (shown masked to doctors): the request's patient,
-                // or the dependent when this notification is about a guardian's dependent.
+                // the exam file's patient, or the dependent when this notification is about a guardian's dependent.
                 RecordOwnerName = n.Request != null
                     ? n.Request.RecipientPatient.User.FullName
-                    : (n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null),
+                    : (n.ExamFile != null
+                        ? n.ExamFile.Submission.Patient.User.FullName
+                        : (n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null)),
                 DependentName = n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null,
                 // How the dependent is related to this guardian (null when the notification is not about a dependent).
                 DependentRelationship = _db.GuardianPatients
@@ -124,7 +131,8 @@ public class NotificationQueries : INotificationQueries
                 DependentName = row.DependentName,
                 DependentRelationship = row.DependentRelationship,
                 WorkplaceName = row.WorkplaceName ?? string.Empty,
-                LabType = null
+                LabType = null,
+                ExamName = row.ExamName
             });
 
             items.Add(new NotificationResponse
@@ -138,7 +146,9 @@ public class NotificationQueries : INotificationQueries
                 // (example: 2026-11-17T09:30:00Z) and the app converts it to local time correctly.
                 CreatedAt = DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc),
                 RequestId = row.RequestId,
-                SubjectPatientId = row.SubjectPatientId
+                SubjectPatientId = row.SubjectPatientId,
+                SubmissionId = row.SubmissionId,
+                ExamFileId = row.ExamFileId
             });
         }
 
@@ -213,6 +223,9 @@ public class NotificationQueries : INotificationQueries
         public bool IsRead { get; set; }
         public int? RequestId { get; set; }
         public int? SubjectPatientId { get; set; }
+        public int? SubmissionId { get; set; }
+        public int? ExamFileId { get; set; }
+        public string? ExamName { get; set; }
         public bool RecipientIsDoctor { get; set; }
         public string? DoctorName { get; set; }
         public string? DoctorSpecialization { get; set; }

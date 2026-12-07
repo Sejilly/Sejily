@@ -189,6 +189,12 @@ public class Program
         // Creating notifications (other features call this; it does not call SaveChanges itself)
         builder.Services.AddScoped<Sejily.API.Services.Notifications.INotificationService,
             Sejily.API.Services.Notifications.NotificationService>();
+        // The three exam notifications (the submission / verification owners call these)
+        builder.Services.AddScoped<Sejily.API.Services.Notifications.IExamNotificationService,
+            Sejily.API.Services.Notifications.ExamNotificationService>();
+        // Exam audit rows: no access request, grouped by the exam file's correlation id
+        builder.Services.AddScoped<Sejily.API.Services.Audit.IExamAuditWriter,
+            Sejily.API.Services.Audit.ExamAuditWriter>();
         // Push queue (one shared Channel) and the background worker that sends the pushes
         builder.Services.AddSingleton<Channel<Sejily.API.Services.Notifications.PushJob>>(
             Channel.CreateUnbounded<Sejily.API.Services.Notifications.PushJob>());

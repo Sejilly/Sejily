@@ -18,4 +18,8 @@ public class NotificationResponse
     public DateTime CreatedAt { get; set; }
     public int? RequestId { get; set; }
     public int? SubjectPatientId { get; set; }
+
+    // Exam notifications: what to open and about which file. Null for the other types.
+    public int? SubmissionId { get; set; }
+    public int? ExamFileId { get; set; }
 }
