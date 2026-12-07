@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace Sejily.API.DTOs.CenterExams
@@ -6,8 +7,7 @@ namespace Sejily.API.DTOs.CenterExams
     public class CreateExamSubmissionDto
     {
         [Required]
-        [RegularExpression(@"^\d{14}$",
-            ErrorMessage = "National ID must contain 14 digits.")]
+        [RegularExpression(@"^\d{14}$")]
         public string NationalId { get; set; } = null!;
 
         [Required]
@@ -16,7 +16,6 @@ namespace Sejily.API.DTOs.CenterExams
         [Required]
         [MinLength(1)]
         [MaxLength(5)]
-        public List<ExamFileUploadDto> Files { get; set; }
-            = new List<ExamFileUploadDto>();
+        public List<ExamFileUploadDto> Files { get; set; } = new();
     }
 }
