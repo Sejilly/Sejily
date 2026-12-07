@@ -13,6 +13,14 @@ public class AiExtractionClient : IAiExtractionClient
         PropertyNameCaseInsensitive = true
     };
 
+    // The explain route speaks snake_case JSON (observation_id, overall_summary),
+    // different from the camelCase naming of the C# models.
+    private static readonly JsonSerializerOptions ExplainOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly HttpClient _http;
 
     public AiExtractionClient(HttpClient http)
@@ -97,17 +105,16 @@ public class AiExtractionClient : IAiExtractionClient
     public async Task<(AiExplainResponse Response, string RawJson)> ExplainAsync(
         AiExplainRequest request, CancellationToken cancellationToken = default)
     {
-        // The camelCase names and types of the AI contract section 6.5.
-        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        // The snake_case names and types of the AI contract section 6.5.
         using var response = await _http.PostAsJsonAsync(
-            "v1/observations/explain", request, options, cancellationToken);
+            "v1/observations/explain", request, ExplainOptions, cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
 
         var rawJson = await response.Content.ReadAsStringAsync(cancellationToken);
         AiExplainResponse? body;
         try
         {
-            body = JsonSerializer.Deserialize<AiExplainResponse>(rawJson, ResponseOptions);
+            body = JsonSerializer.Deserialize<AiExplainResponse>(rawJson, ExplainOptions);
         }
         catch (JsonException ex)
         {
