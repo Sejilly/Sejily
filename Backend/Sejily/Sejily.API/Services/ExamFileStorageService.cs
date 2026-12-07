@@ -60,5 +60,20 @@ namespace Sejily.API.Services
 
             return Task.CompletedTask;
         }
+
+        public async Task<byte[]> ReadFileAsync(
+            string fileRef,
+            CancellationToken cancellationToken = default)
+        {
+            string folderPath = _configuration["FileStorage:ExamFilesPath"]
+                ?? Path.Combine(
+                    Directory.GetCurrentDirectory(),
+                    "PrivateFiles",
+                    "Exams");
+
+            string fullPath = Path.Combine(folderPath, fileRef);
+
+            return await File.ReadAllBytesAsync(fullPath, cancellationToken);
+        }
     }
 }
