@@ -114,6 +114,17 @@ async function toError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, body, list, raw);
 }
 
+function onUnauthorized() {
+  clearToken();
+  if (typeof window !== "undefined") {
+    const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    const loginPath = `${base}${ROUTES.login}`.replace(/\/+$/, "") || "/";
+    if (window.location.pathname.replace(/\/+$/, "") !== loginPath) {
+      window.location.assign(`${base}${ROUTES.login}`);
+    }
+  }
+}
+
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
@@ -149,16 +160,7 @@ export async function request<T>(url: string, { method = "GET", body, signal }: 
     throw new ApiError(0, null, [MSG_NETWORK], []);
   }
   if (!res.ok) {
-    if (res.status === 401 && token) {
-      clearToken();
-      if (typeof window !== "undefined") {
-        const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-        const loginPath = `${base}${ROUTES.login}`.replace(/\/+$/, "") || "/";
-        if (window.location.pathname.replace(/\/+$/, "") !== loginPath) {
-          window.location.assign(`${base}${ROUTES.login}`);
-        }
-      }
-    }
+    if (res.status === 401 && token) onUnauthorized();
     throw await toError(res);
   }
   return (await readBody(res)) as T;
@@ -172,4 +174,31 @@ export function apiFetch<T>(
     `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`,
     options
   );
+}
+
+/**
+ * GET a binary file (e.g. a PDF) with the Bearer token.
+ * A plain <a href> / window.open can't send the Authorization header, so protected files go through here.
+ */
+export async function apiFetchBlob(path: string, { signal }: { signal?: AbortSignal } = {}): Promise<Blob> {
+  const token = getToken();
+  const headers: Record<string, string> = { "ngrok-skip-browser-warning": "true" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path.startsWith("/") ? path : `/${path}`}`, {
+      signal,
+      headers,
+      cache: "no-store",
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError(0, null, [MSG_NETWORK], []);
+  }
+  if (!res.ok) {
+    if (res.status === 401 && token) onUnauthorized();
+    throw await toError(res);
+  }
+  return res.blob();
 }

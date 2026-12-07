@@ -2,7 +2,6 @@
 
 import { LuSearch } from "react-icons/lu";
 import { FilterMenu } from "@/components/access/FilterBar";
-import { EXAM_TYPE_OPTIONS } from "@/features/labResults/constants";
 import type { LabFilters } from "@/features/labResults/types";
 
 type Props = {
@@ -41,12 +40,6 @@ export function LabFilterBar({ filters, workplaces, onChange }: Props) {
           value={filters.workplace}
           onChange={(workplace) => onChange({ workplace })}
           options={workplaces.map((w) => ({ value: w, label: w }))}
-        />
-        <FilterMenu
-          label="نوع الفحص"
-          value={filters.examType}
-          onChange={(examType) => onChange({ examType })}
-          options={EXAM_TYPE_OPTIONS}
         />
       </div>
     </div>

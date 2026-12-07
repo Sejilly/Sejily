@@ -10,12 +10,14 @@ import 'package:mobile/auth/model/icd11servece.dart';
 import 'package:mobile/homepag/cubitstate/banner/cubit.dart';
 import 'package:mobile/notification/cubitstates/cubit.dart';
 import 'package:mobile/splash.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_localizations/flutter_localizations.dart';
 final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   
   WidgetsFlutterBinding.ensureInitialized();
-   await Firebase.initializeApp();
+  if(!kIsWeb)
+   {await Firebase.initializeApp();}
 await Icd11servece.loaddata();
  
  

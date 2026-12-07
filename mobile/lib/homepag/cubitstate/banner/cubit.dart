@@ -16,18 +16,21 @@ class Bannercubit extends Cubit<Bannerstates>{
     if (state is Bannerintit) emit(Bannerloading());
     try{
       var response=await server.get('/api/home/banner');
-      var data= response.data as Map<String,dynamic>;
-      final item=data['item'] as Map<String,dynamic>?;
-      final count =data['count'] as int;
+      var data=   Map<String,dynamic>.from(response.data);
+      final item= data['item']==null?null:Map<String,dynamic>.from(data['item']);
+      final count =data['count'] ;
       if(count<=0||item==null){emit(Bannerempty()); return;}
       
       final expireddate=DateTime.parse(item['expiresAt'] as String).toLocal();
       final remainingTime=expireddate.difference(DateTime.now());
       emit(Bannersuccess(count: count,
-      requestId: item['requestId'] as int,  
+      requestId: item['requestId'] ,  
       doctorName: item['doctorName'], 
       workplaceName: item['workplaceName'],
+      subjectPatientId: item['subjectPatientId'],
+      subjectName: item['subjectName'],
       remainingTime: remainingTime ));
+      debugPrint('BANNER raw: ${response.data}', wrapWidth: 1024);
     }catch(e){
        if(e is DioException){
         debugPrint('error ${e.response?.statusCode} data ${e.response?.data}');

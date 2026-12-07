@@ -7,9 +7,15 @@ class Notificationitem{
   final int? subjectPatientId;
   Notificationitem( {required this.id,required this.type,required this.title,required this.body,required this.isRead,required this.createdAt, this.requestId, this.subjectPatientId});
   Notificationitem copyWith({bool? isRead})=>Notificationitem
-  (id: id, type: type, title: title, body: body, isRead: isRead??this.isRead, createdAt: createdAt);
+  (id: id, type: type, title: title, body: body, isRead: isRead??this.isRead, createdAt: createdAt,requestId: requestId,subjectPatientId: subjectPatientId);
   factory Notificationitem.fromjson(Map<String,dynamic> item)=>
   Notificationitem(
-  id:item['id'], type: item['type'], title: item['title'], body: item['body'], isRead: item['isRead'], 
-  createdAt:DateTime.parse(item['createdAt']).toLocal() ,requestId: item['requestId'],subjectPatientId: item['subjectPatientId']);
+  id:item['id'],
+  type: item['type'],
+  title: item['title'],
+   body: item['body'],
+    isRead: item['isRead'], 
+  createdAt:DateTime.parse(item['createdAt']).toLocal() ,
+  requestId: item['requestId'] ,
+  subjectPatientId: item['subjectPatientId'] );
 }

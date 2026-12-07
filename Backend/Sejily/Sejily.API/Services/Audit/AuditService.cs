@@ -28,6 +28,7 @@ public class AuditService : IAuditService
         _db.AuditLogs.Add(new AuditLog
         {
             RequestId = entry.RequestId,
+            CorrelationId = entry.CorrelationId,
             AccessId = entry.AccessId,
             OccurredAt = _timeProvider.GetUtcNow().UtcDateTime,
             ActorUserId = entry.ActorUserId,

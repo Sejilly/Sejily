@@ -21,7 +21,7 @@ function InfoItem({ icon, label, children }: { icon: ReactNode; label: string; c
   );
 }
 
-function FileRow({ file, onOpen }: { file: LabFile; onOpen: (f: LabFile) => void }) {
+function FileRow({ file, opening, onOpen }: { file: LabFile; opening: boolean; onOpen: (f: LabFile) => void }) {
   const nameClass =
     "cursor-pointer text-start text-sm font-semibold text-ink underline underline-offset-4 wrap-break-word focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue";
 
@@ -30,16 +30,12 @@ function FileRow({ file, onOpen }: { file: LabFile; onOpen: (f: LabFile) => void
       <PdfIcon className="size-10 shrink-0" />
 
       <div className="min-w-0 flex-1 basis-48 space-y-1">
-        {file.url ? (
-          <a href={file.url} target="_blank" rel="noopener noreferrer" className={nameClass}>
-            {file.name}
-          </a>
-        ) : (
-          <button type="button" onClick={() => onOpen(file)} className={nameClass}>
-            {file.name}
-          </button>
-        )}
-        <p className="text-xs leading-5 text-secondary">تاريخ إجراء الفحص . {formatShortDate(file.performedAt)}</p>
+        <button type="button" onClick={() => onOpen(file)} disabled={opening} aria-busy={opening} className={nameClass}>
+          {file.name}
+        </button>
+        <p className="text-xs leading-5 text-secondary">
+          {opening ? "جارٍ فتح الملف..." : `تاريخ إجراء الفحص . ${formatShortDate(file.performedAt)}`}
+        </p>
       </div>
 
       <div className="flex items-center gap-2">
@@ -52,13 +48,36 @@ function FileRow({ file, onOpen }: { file: LabFile; onOpen: (f: LabFile) => void
   );
 }
 
+function FilesSkeleton() {
+  return (
+    <ul className="flex flex-col gap-3" aria-hidden>
+      {[0, 1].map((i) => (
+        <li key={i} className="flex items-center gap-4 rounded-xl border border-border-disabled bg-white px-4 py-3">
+          <div className="size-10 shrink-0 animate-pulse rounded-lg bg-border-disabled" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-2/3 animate-pulse rounded bg-border-disabled" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-border-disabled" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 type Props = {
+  /** The history row that was clicked; shown immediately. */
   submission: LabSubmission | null;
+  /** Files of the submission; null while they are loading or failed to load. */
+  files: LabFile[] | null;
+  error?: string;
+  onRetry: () => void;
+  /** Id of the file currently being downloaded, if any. */
+  openingFileId: string | null;
   onClose: () => void;
   onOpenFile: (f: LabFile) => void;
 };
 
-export function SubmissionDetailsModal({ submission, onClose, onOpenFile }: Props) {
+export function SubmissionDetailsModal({ submission, files, error, onRetry, openingFileId, onClose, onOpenFile}: Props) {
   const s = submission;
   return (
     <Modal
@@ -86,11 +105,26 @@ export function SubmissionDetailsModal({ submission, onClose, onOpenFile }: Prop
 
           <section aria-labelledby="sent-files-title" className="space-y-3">
             <h3 id="sent-files-title" className="text-base font-semibold text-ink">الملفات المرسلة</h3>
-            <ul className="flex flex-col gap-3">
-              {s.files.map((f) => (
-                <FileRow key={f.id} file={f} onOpen={onOpenFile} />
-              ))}
-            </ul>
+            {error ? (
+              <div role="alert" className="rounded-xl border border-border-disabled px-4 py-8 text-center text-sm text-secondary">
+                <p>{error}</p>
+                <button type="button" onClick={onRetry} className="mt-2 cursor-pointer font-semibold text-brand-blue">
+                  إعادة المحاولة
+                </button>
+              </div>
+            ) : !files ? (
+              <FilesSkeleton />
+            ) : files.length === 0 ? (
+              <p className="rounded-xl border border-border-disabled px-4 py-8 text-center text-sm text-secondary">
+                لا توجد ملفات في هذه العملية.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {files.map((f) => (
+                  <FileRow key={f.id} file={f} opening={openingFileId === f.id} onOpen={onOpenFile} />
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       )}

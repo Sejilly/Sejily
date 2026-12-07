@@ -32,5 +32,7 @@ public interface INotificationService
         int? subjectPatientId = null,
         int? requestId = null,
         Guid? sourceOutboxId = null,
+        int? submissionId = null,
+        int? examFileId = null,
         CancellationToken cancellationToken = default);
 }

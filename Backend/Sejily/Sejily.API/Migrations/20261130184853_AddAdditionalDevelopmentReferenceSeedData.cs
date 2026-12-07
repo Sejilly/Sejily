@@ -13,6 +13,12 @@ namespace Sejily.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // Test data only: skipped outside the Development environment.
+            if (!Sejily.API.Data.DevelopmentSeedGuard.ShouldSeed())
+            {
+                return;
+            }
+
             migrationBuilder.InsertData(
                 table: "AspNetUsers",
                 columns: new[] { "Id", "AccessFailedCount", "AccountType", "Address", "ConcurrencyStamp", "DateOfBirth", "Email", "EmailConfirmed", "FullName", "LockoutEnabled", "LockoutEnd", "NationalID", "NormalizedEmail", "NormalizedUserName", "PasswordHash", "PhoneNumber", "PhoneNumberConfirmed", "SecurityStamp", "TwoFactorEnabled", "UserName" },
@@ -68,6 +74,12 @@ namespace Sejily.API.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Test data only: skipped outside the Development environment.
+            if (!Sejily.API.Data.DevelopmentSeedGuard.ShouldSeed())
+            {
+                return;
+            }
+
             migrationBuilder.DeleteData(
                 table: "DoctorWorkplace",
                 keyColumns: new[] { "DoctorId", "WorkplaceId" },

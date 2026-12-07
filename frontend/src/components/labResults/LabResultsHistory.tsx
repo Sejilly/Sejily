@@ -3,20 +3,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LuSend } from "react-icons/lu";
 import { LabFilterBar } from "./LabFilterBar";
 import { LabResultsTable } from "./LabResultsTable";
 import { SubmissionDetailsModal } from "./SubmissionDetailsModal";
 import { Toast, type ToastData } from "@/components/access/Toast";
 import { normalizeArabic, parseUtc } from "@/features/access/format";
-import type { LabFilters, LabSubmission } from "@/features/labResults/types";
+import type { LabFile, LabFilters, LabSubmission } from "@/features/labResults/types";
 import { ApiError } from "@/lib/api/client";
-import { listSubmissions } from "@/lib/api/labResults";
+import { fetchLabFile, getSubmissionDetails, listSubmissions } from "@/lib/api/labResults";
 import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { ROUTES } from "@/lib/routes";
 
-const EMPTY_FILTERS: LabFilters = { query: "", sort: "", workplace: "", examType: "" };
+const EMPTY_FILTERS: LabFilters = { query: "", sort: "", workplace: ""};
 const LOAD_FAILED = "تعذر تحميل سجل الفحوصات.";
+const FILES_FAILED = "تعذر تحميل ملفات هذه العملية.";
+const OPEN_FAILED = "تعذر فتح الملف.";
+
+type DetailsState = { id: string; files?: LabFile[]; error?: string };
 
 export function LabResultsHistory() {
   const [submissions, setSubmissions] = useState<LabSubmission[]>([]);
@@ -26,6 +29,9 @@ export function LabResultsHistory() {
   const [filters, setFilters] = useState<LabFilters>({ ...EMPTY_FILTERS });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [detailsState, setDetailsState] = useState<DetailsState | null>(null);
+  const [detailsKey, setDetailsKey] = useState(0);
+  const [openingFileId, setOpeningFileId] = useState<string | null>(null);
 
   const router = useRouter();
   const params = useSearchParams();
@@ -66,6 +72,7 @@ export function LabResultsHistory() {
 
   const closeModal = useCallback(() => {
     setSelectedId(null);
+    setDetailsState(null);
     if (submissionParam) {
       setDismissed(submissionParam);
       router.replace(ROUTES.labResults);
@@ -79,7 +86,6 @@ export function LabResultsHistory() {
     const out = submissions.filter(
       (s) =>
         (!filters.workplace || s.workplace === filters.workplace) &&
-        (!filters.examType || s.examType === filters.examType) &&
         (!q || normalizeArabic(s.patientName).includes(q)),
     );
     const time = (s: LabSubmission) => parseUtc(s.sentAt).getTime();
@@ -98,9 +104,54 @@ export function LabResultsHistory() {
     if (invalidLink) router.replace(ROUTES.labResults);
   }, [invalidLink, router]);
 
-  const handleOpenFile = useCallback(() => {
-    setToast({ message: "معاينة الملف ستتاح عند ربط الخدمة", tone: "info" });
+  // Files and their statuses come from the Details endpoint, loaded when a submission is opened.
+  const activeId = selected?.id ?? null;
+  useEffect(() => {
+    if (!activeId) return;
+    const ctrl = new AbortController();
+    getSubmissionDetails(activeId, ctrl.signal)
+      .then((d) => setDetailsState({ id: activeId, files: d.files }))
+      .catch((e: unknown) => {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setDetailsState({ id: activeId, error: e instanceof ApiError ? e.message : FILES_FAILED });
+      });
+    return () => ctrl.abort();
+  }, [activeId, detailsKey]);
+  const details = detailsState?.id === activeId ? detailsState : null;
+
+  const retryDetails = useCallback(() => {
+    setDetailsState(null);
+    setDetailsKey((k) => k + 1);
   }, []);
+
+  // The PDF is protected by the Bearer token, so it is downloaded with fetch and shown from a blob URL.
+  const handleOpenFile = useCallback(
+    async (file: LabFile) => {
+      if (!activeId || openingFileId) return;
+      // Open the tab inside the click itself (popup blockers allow that), then point it at the PDF once downloaded.
+      const tab = window.open("", "_blank");
+      tab?.document.write('<p dir="rtl" style="font-family:sans-serif;padding:24px">جارٍ تحميل الملف...</p>');
+      setOpeningFileId(file.id);
+      try {
+        const blob = await fetchLabFile(activeId, file.id);
+        const url = URL.createObjectURL(blob);
+        if (tab) tab.location.href = url;
+        else {
+          const a = document.createElement("a"); // popup was blocked: fall back to a download
+          a.href = url;
+          a.download = file.name;
+          a.click();
+        }
+        window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
+      } catch (e) {
+        tab?.close();
+        setToast({ message: e instanceof ApiError ? e.message : OPEN_FAILED, tone: "error" });
+      } finally {
+        setOpeningFileId(null);
+      }
+    },
+    [activeId, openingFileId],
+  );
 
   return (
     <div className="mx-auto w-full max-w-360 space-y-6">
@@ -144,6 +195,10 @@ export function LabResultsHistory() {
       <SubmissionDetailsModal
         key={selected?.id ?? "none"}
         submission={selected}
+        files={details?.files ?? null}
+        error={details?.error}
+        onRetry={retryDetails}
+        openingFileId={openingFileId}
         onClose={closeModal}
         onOpenFile={handleOpenFile}
       />

@@ -20,4 +20,8 @@ public class Doctor
     public ICollection<DoctorWorkplace> Workplaces { get; set; } = [];
 
     public ICollection<MedicalEncounter> Encounters { get; set; } = [];
+
+    //f7
+    public ICollection<ExamSubmission> ExamSubmissions { get; set; }
+    = new List<ExamSubmission>();
 }

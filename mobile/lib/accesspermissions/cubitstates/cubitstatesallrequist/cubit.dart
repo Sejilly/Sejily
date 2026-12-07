@@ -16,7 +16,7 @@ class Accesspermissionscubit extends Cubit<AccessRequestsState>{
   
  
   List<Accesspermissionitem> _parse(dynamic list)=>
-   (list['requests'] as List).map((e)=>Accesspermissionitem.fromjson(e as Map<String,dynamic>)).toList();
+   (List.from(list['requests'])  ).map((e)=>Accesspermissionitem.fromjson( Map<String,dynamic>.from(e))).toList();
   
    void _error(var e){
     if(e is DioException){
@@ -47,7 +47,7 @@ class Accesspermissionscubit extends Cubit<AccessRequestsState>{
      var response=await server.get('/api/patient-access/my-requests',queryParameters: {'limit':10,'status':status});
      debugPrint('RES ${response.requestOptions.path}: ${response.data}', wrapWidth: 1024);
      if (_status != status) return;
-     var data=response.data as Map<String,dynamic>;
+     var data=  Map<String,dynamic>.from(response.data);
      nextcursor=data['nextCursor'];
      emit(AccessRequestsLoaded(items: _parse(data),status: status, hasMore: data['hasMore'],));
      
@@ -73,7 +73,7 @@ class Accesspermissionscubit extends Cubit<AccessRequestsState>{
     try{
      var response=await server.get('/api/patient-access/my-requests',queryParameters: {'limit':10,'cursor':nextcursor,'status': _status});
      if(myStatus!=_status)return;
-     var data=response.data as Map<String,dynamic>;
+     var data= Map<String,dynamic>.from(response.data);
      nextcursor=data['nextCursor'];
       var ids=current.items.map((e)=>e.requestId).toSet();
      var fetch=_parse(response.data).where((n)=>!ids.contains(n.requestId));

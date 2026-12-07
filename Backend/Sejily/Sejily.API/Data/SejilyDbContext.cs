@@ -47,6 +47,18 @@ public class SejilyDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public DbSet<DeviceToken> DeviceTokens { get; set; }
 
     public DbSet<AuditLog> AuditLogs { get; set; }
+    //f7
+    public DbSet<ExamSubmission> ExamSubmissions { get; set; }
+
+    public DbSet<ExamFile> ExamFiles { get; set; }
+
+    public DbSet<LabObservation> LabObservations { get; set; }
+
+    public DbSet<RadiologyResult> RadiologyResults { get; set; }
+
+    public DbSet<ExamExplanation> ExamExplanations { get; set; }
+
+   // public DbSet<DoctorWorkplace> ExamFiles { get; set; }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

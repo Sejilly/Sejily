@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:mobile/auth/cubitstates.dart/cubite.dart';
 import 'package:mobile/notification/cubitstates/cubit.dart';
 import 'package:mobile/notification/pages/notificationsScreen.dart';
 
@@ -15,6 +16,8 @@ class _HomeheaderState extends State<Homeheader> {
  
   @override
   Widget build(BuildContext context) {
+    String? name=context.select((Cubiteauth c)=>c.activename);
+   
      bool isnotread=context.select((Notificationcubit c)=>c.unreadcount)>0;
     return Container(
       
@@ -37,14 +40,15 @@ class _HomeheaderState extends State<Homeheader> {
              Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(TextSpan(text: 'مرحباً،  محمد علي',style: TextStyle(color: Color(0xff0B192C),fontSize: 16)
+                if(name!=null)
+                Text.rich(TextSpan(text: 'مرحباً،  $name',style: const TextStyle(color: Color(0xff0B192C),fontSize: 16)
                   ,)),
                   SizedBox(height: 2,),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                    Text('تبديل الحساب',style: TextStyle(color: Color(0xff475569),fontSize: 12),),
-                    SizedBox(width: 4,),
+                    const Text('تبديل الحساب',style: TextStyle(color: Color(0xff475569),fontSize: 12),),
+                    const SizedBox(width: 4,),
                     SvgPicture.asset('assets/images/icons/homescreen/akar-icons_chevron-down.svg')
                   ],),
               ],

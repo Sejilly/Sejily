@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 const String apiUrl = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'https://truce-undertow-coffee.ngrok-free.dev',
+  defaultValue:  'https://raisin-luxurious-humped.ngrok-free.dev',
 );
 
 Dio server = Dio(BaseOptions(
@@ -12,6 +12,7 @@ Dio server = Dio(BaseOptions(
   connectTimeout: const Duration(seconds: 10),
   receiveTimeout: const Duration(seconds: 30),
   headers: {
+    'ngrok-skip-browser-warning': 'true',
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
