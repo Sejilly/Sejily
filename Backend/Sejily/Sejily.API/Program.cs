@@ -198,6 +198,9 @@ public class Program
         // The patient's exam details page (F7 Spec 8.1)
         builder.Services.AddScoped<Sejily.API.Services.Exams.IExamDetailsService,
             Sejily.API.Services.Exams.ExamDetailsService>();
+        // The patient's "explain this result" workflow (F7 Spec 6.2)
+        builder.Services.AddScoped<Sejily.API.Services.Exams.IExamExplanationService,
+            Sejily.API.Services.Exams.ExamExplanationService>();
         // F7 AI extraction: configuration, typed client and the scan-based worker (Spec 6, 7, 10)
         builder.Services.Configure<Sejily.API.Settings.AiServiceOptions>(
             builder.Configuration.GetSection(Sejily.API.Settings.AiServiceOptions.SectionName));
