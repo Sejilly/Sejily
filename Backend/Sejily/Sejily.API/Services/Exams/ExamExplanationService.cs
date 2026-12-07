@@ -195,7 +195,7 @@ public class ExamExplanationService : IExamExplanationService
         }
 
         // Grounded rows only, in id order; the integer id is the stable observation
-        // identity sent in the contract's string form.
+        // identity, sent as its plain text form (e.g. "501").
         request.Observations = (await _db.LabObservations
                 .AsNoTracking()
                 .Where(o => o.ExamFileId == file.Id && o.Grounded)
@@ -204,7 +204,8 @@ public class ExamExplanationService : IExamExplanationService
             .Select(o => new AiExplainObservation
             {
                 TestId = o.TestId,
-                ObservationId = $"obs_{o.Id}",
+                ObservationId = o.Id.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture),
                 Name = o.NameOriginal,
                 Value = o.ValueNumeric ?? (object?)o.ValueText,
                 Unit = o.UnitOriginal,
@@ -235,8 +236,7 @@ public class ExamExplanationService : IExamExplanationService
         foreach (var item in response.Explanations)
         {
             if (item.ObservationId is null
-                || !item.ObservationId.StartsWith("obs_", StringComparison.Ordinal)
-                || !int.TryParse(item.ObservationId["obs_".Length..],
+                || !int.TryParse(item.ObservationId,
                     System.Globalization.NumberStyles.Integer,
                     System.Globalization.CultureInfo.InvariantCulture, out var id)
                 || string.IsNullOrEmpty(item.Text))
@@ -255,7 +255,7 @@ public class ExamExplanationService : IExamExplanationService
         }
 
         var expected = request.Observations
-    .Select(o => int.Parse(o.ObservationId["obs_".Length..],
+    .Select(o => int.Parse(o.ObservationId,
         System.Globalization.CultureInfo.InvariantCulture))
     .ToHashSet();
         var returned = mapped.Select(m => m.ObservationId).ToHashSet();

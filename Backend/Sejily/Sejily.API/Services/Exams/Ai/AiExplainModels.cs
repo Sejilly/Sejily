@@ -1,8 +1,8 @@
 namespace Sejily.API.Services.Exams.Ai;
 
 // The request body of POST /v1/observations/explain (AI contract section 6.5).
-// observation_id goes out as the contract's string form ("obs_{id}") built from the
-// persisted integer LabObservation.Id; the answer must return the same value, and the
+// observation_id goes out as the plain text form of the persisted integer
+// LabObservation.Id (e.g. "501"); the answer must return the same value, and the
 // service maps it back to the integer. Radiology reports send an empty observations
 // list and the radiology object instead.
 public sealed class AiExplainRequest
@@ -22,7 +22,7 @@ public sealed class AiExplainObservation
 {
     public string? TestId { get; set; }
 
-    // The contract's string form of the persisted integer id, "obs_{id}".
+    // The persisted integer id sent as text, e.g. "501".
     public string ObservationId { get; set; } = null!;
 
     public string Name { get; set; } = null!;
@@ -71,7 +71,7 @@ public sealed class AiExplainResponse
 
 public sealed class AiExplainItem
 {
-    // The contract returns the same string the request sent ("obs_{id}").
+    // The contract returns the same string the request sent (e.g. "501").
     public string? ObservationId { get; set; }
 
     public string? Text { get; set; }
