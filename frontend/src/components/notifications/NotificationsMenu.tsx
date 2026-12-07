@@ -14,10 +14,12 @@ import { groupNotifications, relativeTime } from "@/features/notifications/forma
 import type { AppNotification, NotificationKind } from "@/features/notifications/types";
 import { getUnreadCount, listNotifications, markAllRead, markRead } from "@/lib/api/notifications";
 import { NOTIFICATIONS_EVENT } from "@/lib/push/webPush";
+import { DATA_CHANGED_EVENT } from "@/lib/hooks/useAutoRefresh";
 import { cn } from "@/lib/cn";
 import { ROUTES } from "@/lib/routes";
 
-const POLL_MS = 10_000;
+const POLL_MS = 45_000;
+const VIEW_HINT = "اضغط للعرض...";
 
 const VISUAL: Record<
   NotificationKind,
@@ -28,6 +30,8 @@ const VISUAL: Record<
   ended: { icon: BanIcon, wrap: "bg-[#FEF2F2]", color: "text-[#DC2626]" },
   expired: { icon: CalendarClockIcon, wrap: "bg-[#FFFBEB]", color: "text-[#F59E0B]" },
   extended: { icon: AlarmClockPlusIcon, wrap: "bg-[#F0F5F9]", color: "text-[#2B6CB0]" },
+  verification_expired: { icon: CalendarClockIcon, wrap: "bg-[#FFFBEB]", color: "text-[#F59E0B]" },
+  file_rejected: { icon: BanIcon, wrap: "bg-[#FEF2F2]", color: "text-[#DC2626]" },
   other: { icon: LuBell, wrap: "bg-[#F1F5F9]", color: "text-[#64748B]" },
 };
 
@@ -85,6 +89,7 @@ export function NotificationsMenu() {
 
   useEffect(() => {
     let alive = true;
+    let primed = false;
     const tick = async () => {
       if (document.hidden) return;
       try {
@@ -93,6 +98,8 @@ export function NotificationsMenu() {
         const grew = count > lastCount.current;
         lastCount.current = count;
         setUnread(count);
+        if (grew && primed) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+        primed = true;
         if (grew && openRef.current) refresh();
       } catch {
       }
@@ -154,7 +161,10 @@ export function NotificationsMenu() {
         getUnreadCount().then(setCount).catch(() => {});
       });
     }
-    if (n.requestId) {
+    if (n.submissionId) {
+      setOpen(false);
+      router.push(`${ROUTES.labResults}?submission=${encodeURIComponent(n.submissionId)}`);
+    } else if (n.requestId) {
       setOpen(false);
       router.push(`${ROUTES.access}?request=${encodeURIComponent(n.requestId)}`);
     }
@@ -242,6 +252,7 @@ export function NotificationsMenu() {
                     {g.items.map((n) => {
                       const v = VISUAL[n.kind];
                       const Icon = v.icon;
+                      const body = n.kind === "file_rejected" && !n.body.includes(VIEW_HINT) ? `${n.body}\n${VIEW_HINT}` : n.body;
                       return (
                         <li key={n.id} className="border-t-[0.5px] border-line py-4 first:border-t-0 first:pt-0 last:pb-0">
                           <button

@@ -6,14 +6,17 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactNode,
 } from 'react'
 import type { LookupPatientResult, PatientLookup, Workplace } from '@/features/access/types'
-import { createLabSubmission, uploadLabTestFile, type CreateLabSubmissionResponse } from '@/lib/api/labResults'
-import { listWorkplaces, lookupPatient } from '@/lib/api/access'
+import { cancelExamDraft, confirmExamSubmission, createExamDraft, getInitialData, type CenterExamDraft, type ConfirmExamResponse } from '@/lib/api/centerExams'
+import { ApiError } from '@/lib/api/client'
+import { getDoctorExamType } from '@/lib/auth/role'
+import { lookupPatient } from '@/lib/api/access'
 import type { ExamType } from '@/features/newTests/examCatalog'
-import { NEW_TESTS_PREVIEW, PREVIEW_WORKPLACES, mockCreateSubmission, mockLookupPatient, mockUploadFile } from '@/features/newTests/preview'
+import { NEW_TESTS_PREVIEW, PREVIEW_WORKPLACES, mockConfirm, mockCreateDraft, mockLookupPatient } from '@/features/newTests/preview'
 
 export const NATIONAL_ID_REQUIRED = 'الرقم القومي مطلوب'
 export const NATIONAL_ID_INVALID = 'رقم قومي خاطئ، يرجى إعادة الإدخال'
@@ -34,14 +37,13 @@ export type ExamDraft = {
     fileName: string
     fileSize: number
     uploadedBytes: number
-    uploadId: string | null
     uploadStatus: UploadStatus
     uploadError?: string
 }
 
 type Errors = { nationalId?: string; workplace?: string }
 type SubmitResult =
-    | { ok: true; response: CreateLabSubmissionResponse }
+    | { ok: true; response: ConfirmExamResponse }
     | { ok: false; error: string }
 
 type Ctx = {
@@ -63,15 +65,25 @@ type Ctx = {
     retryExamUpload: (id: number) => Promise<void>
     canContinue: boolean
     submitting: boolean
-    submission: CreateLabSubmissionResponse | null
+    submission: ConfirmExamResponse | null
+    doctorType: ExamType | null
+    draft: CenterExamDraft | null
+    formError: string
     validateStep1: () => Promise<boolean>
+    createDraft: () => Promise<boolean>
+    cancelDraft: () => Promise<void>
     confirmSubmission: () => Promise<SubmitResult>
 }
 
 const NewTestsContext = createContext<Ctx | null>(null)
 const MAX_FILES = 5
 const MAX_FILE_BYTES = 10 * 1024 * 1024
-const ALLOWED_WORKPLACE_TYPES = new Set(['MedicalLab', 'RadiologyCenter', 'RadiologyAndLaboratoryCenter'])
+const ALLOWED_WORKPLACE_TYPES = new Set(['RadiologyAndLaboratoryCenter'])
+
+function errorText(error: unknown) {
+    if (error instanceof ApiError) return error.messages.join(' • ') || GENERIC
+    return GENERIC
+}
 
 function emptyExam(id: number): ExamDraft {
     return {
@@ -84,7 +96,6 @@ function emptyExam(id: number): ExamDraft {
         fileName: '',
         fileSize: 0,
         uploadedBytes: 0,
-        uploadId: null,
         uploadStatus: 'empty',
     }
 }
@@ -105,7 +116,6 @@ async function inspectPdf(file: File): Promise<{ isPdf: boolean; pageCount: numb
         const pageObjects = source.match(/\/Type\s*\/Page\b/g)
         if (pageObjects?.length) return { isPdf: true, pageCount: pageObjects.length }
 
-        // Some PDFs compress page dictionaries; use the page-tree /Count when available.
         const counts = [...source.matchAll(/\/Count\s+(\d+)/g)].map((match) => Number(match[1]))
         return { isPdf: true, pageCount: counts.length ? Math.max(...counts) : null }
     } catch {
@@ -131,18 +141,32 @@ export function NewTestsProvider({ children }: { children: ReactNode }) {
     const [patient, setPatient] = useState<PatientLookup | null>(null)
     const [exams, setExams] = useState<ExamDraft[]>([emptyExam(1)])
     const [submitting, setSubmitting] = useState(false)
-    const [submission, setSubmission] = useState<CreateLabSubmissionResponse | null>(null)
+    const [submission, setSubmission] = useState<ConfirmExamResponse | null>(null)
     const [nextExamId, setNextExamId] = useState(2)
+    const [doctorType, setDoctorType] = useState<ExamType | null>(null)
+    const [draft, setDraft] = useState<CenterExamDraft | null>(null)
+    const [formError, setFormError] = useState('')
+    const draftRef = useRef<CenterExamDraft | null>(null)
+    draftRef.current = draft
+
+    useEffect(() => { setDoctorType(getDoctorExamType()) }, [])
+
+    useEffect(() => () => {
+        const d = draftRef.current
+        if (d) void cancelExamDraft(d.submissionId).catch(() => {})
+    }, [])
 
     useEffect(() => {
-        // Demo data is present on the first render so the select is immediately usable.
         if (NEW_TESTS_PREVIEW) return
         let alive = true
         setWorkplacesLoading(true)
-        ;listWorkplaces()
-            .then((list) => {
+        ;getInitialData()
+            .then((init) => {
                 if (!alive) return
-                const eligible = list.filter((item) => item.workplaceType && ALLOWED_WORKPLACE_TYPES.has(item.workplaceType))
+                if (init.examType) setDoctorType(init.examType)
+                const eligible: Workplace[] = init.workplaces
+                    .filter((item) => !item.type || ALLOWED_WORKPLACE_TYPES.has(item.type))
+                    .map((item) => ({ id: item.id, name: item.name, supportsEmergencyAccess: false, workplaceType: item.type }))
                 setWorkplaces(eligible)
                 if (eligible.length === 1) setWorkplaceIdState((current) => current || eligible[0].id)
             })
@@ -197,65 +221,41 @@ export function NewTestsProvider({ children }: { children: ReactNode }) {
         const hasPdfExtension = file.name.toLowerCase().endsWith('.pdf')
         if (file.type && file.type !== 'application/pdf' && !hasPdfExtension) {
             setExams((current) => current.map((exam) => exam.id === id ? {
-                ...exam, file, fileName: file.name, fileSize: file.size, uploadId: null,
-                uploadStatus: 'failed', uploadError: 'يجب رفع ملف من النوع pdf فقط',
+                ...exam, file, fileName: file.name, fileSize: file.size, uploadStatus: 'failed', uploadError: 'يجب رفع ملف من النوع pdf فقط',
             } : exam))
             return
         }
         if (file.size > MAX_FILE_BYTES) {
             setExams((current) => current.map((exam) => exam.id === id ? {
-                ...exam, file, fileName: file.name, fileSize: file.size, uploadId: null,
-                uploadStatus: 'failed', uploadError: 'حجم الملف أكبر من المسموح (10MB)',
+                ...exam, file, fileName: file.name, fileSize: file.size, uploadStatus: 'failed', uploadError: 'حجم الملف أكبر من المسموح (10MB)',
             } : exam))
             return
         }
         const pdfInspection = await inspectPdf(file)
         if (!pdfInspection.isPdf) {
             setExams((current) => current.map((exam) => exam.id === id ? {
-                ...exam, file, fileName: file.name, fileSize: file.size, uploadId: null,
-                uploadStatus: 'failed', uploadError: 'يجب رفع ملف من النوع pdf فقط',
+                ...exam, file, fileName: file.name, fileSize: file.size, uploadStatus: 'failed', uploadError: 'يجب رفع ملف من النوع pdf فقط',
             } : exam))
             return
         }
         if (pdfInspection.pageCount !== null && pdfInspection.pageCount > 20) {
             setExams((current) => current.map((exam) => exam.id === id ? {
-                ...exam, file, fileName: file.name, fileSize: file.size, uploadId: null,
-                uploadStatus: 'failed', uploadError: 'عدد صفحات الملف أكبر من المسموح (20 صفحة)',
+                ...exam, file, fileName: file.name, fileSize: file.size, uploadStatus: 'failed', uploadError: 'عدد صفحات الملف أكبر من المسموح (20 صفحة)',
             } : exam))
             return
         }
 
         setExams((current) => current.map((exam) => exam.id === id ? {
-            ...exam, file, fileName: file.name, fileSize: file.size, uploadedBytes: 0, uploadId: null,
-            uploadStatus: 'uploading', uploadError: undefined,
+            ...exam, file, fileName: file.name, fileSize: file.size, uploadedBytes: file.size,
+            uploadStatus: 'uploaded', uploadError: undefined,
         } : exam))
-        try {
-            const uploaded = NEW_TESTS_PREVIEW
-                ? await mockUploadFile(file, (bytes) => setExams((current) => current.map((exam) => exam.id === id ? { ...exam, uploadedBytes: bytes } : exam)))
-                : await uploadLabTestFile(file)
-            setExams((current) => current.map((exam) => exam.id === id ? {
-                ...exam, uploadId: uploaded.uploadId, uploadedBytes: file.size, uploadStatus: 'uploaded', uploadError: undefined,
-            } : exam))
-        } catch (error) {
-            const message = error instanceof Error ? error.message.toLowerCase() : ''
-            const uploadError = /20|page|صفحة/.test(message)
-                ? 'عدد صفحات الملف أكبر من المسموح (20 صفحة)'
-                : /10mb|size|حجم/.test(message)
-                    ? 'حجم الملف أكبر من المسموح (10MB)'
-                    : /pdf|format|صيغة/.test(message)
-                        ? 'يجب رفع ملف من النوع pdf فقط'
-                        : 'فشل رفع الملف، حاول مرة أخرى'
-            setExams((current) => current.map((exam) => exam.id === id ? {
-                ...exam, uploadId: null, uploadStatus: 'failed', uploadError,
-            } : exam))
-        }
         setSubmission(null)
     }, [])
 
     const selectExamFile = useCallback(async (id: number, file: File | null) => {
         if (!file) {
             setExams((current) => current.map((exam) => exam.id === id ? {
-                ...exam, file: null, fileName: '', fileSize: 0, uploadedBytes: 0, uploadId: null,
+                ...exam, file: null, fileName: '', fileSize: 0, uploadedBytes: 0,
                 uploadStatus: 'empty', uploadError: undefined,
             } : exam))
             return
@@ -299,55 +299,76 @@ export function NewTestsProvider({ children }: { children: ReactNode }) {
         if (!/^\d{14}$/.test(nationalId) || !workplaceId || !workplaces.some((item) => item.id === workplaceId) || workplacesLoading) return false
         if (exams.length < 1 || exams.length > MAX_FILES) return false
         return exams.every((exam) =>
-            !!exam.examName.trim() && !!exam.examType && !!exam.procedureDate && exam.procedureDate <= todayAsInputValue() &&
-            !!exam.file && exam.uploadStatus === 'uploaded' && !!exam.uploadId
+            !!exam.examName.trim() && !!(doctorType ?? exam.examType) && !!exam.procedureDate && exam.procedureDate <= todayAsInputValue() &&
+            !!exam.file && exam.uploadStatus === 'uploaded'
         )
-    }, [nationalId, workplaceId, workplaces, workplacesLoading, exams])
+    }, [nationalId, workplaceId, workplaces, workplacesLoading, exams, doctorType])
 
-    const confirmSubmission = useCallback(async (): Promise<SubmitResult> => {
-        if (!patient || patient.nationalId !== nationalId || !workplaceId || !canContinue) {
-            return { ok: false, error: 'يرجى استكمال بيانات المريض وجميع ملفات الفحص قبل الإرسال.' }
-        }
+    const cancelDraft = useCallback(async () => {
+        const d = draftRef.current
+        draftRef.current = null
+        setDraft(null)
+        if (!d || NEW_TESTS_PREVIEW) return
+        try { await cancelExamDraft(d.submissionId) } catch { }
+    }, [])
+
+    const createDraft = useCallback(async () => {
+        setFormError('')
+        if (!patient || patient.nationalId !== nationalId || !workplaceId || !canContinue) return false
         const files = exams.map((exam) => {
-            if (!exam.examType || !exam.examName.trim() || !exam.uploadId) throw new Error('بيانات أحد الملفات غير مكتملة.')
+            const type = doctorType ?? exam.examType
             return {
-                uploadId: exam.uploadId,
+                file: exam.file as File,
                 examName: exam.examName.trim(),
-                examType: exam.examType,
                 procedureDate: exam.procedureDate,
-                ...(exam.examType === 'Radiology' && exam.bodyPart.trim() ? { bodyPart: exam.bodyPart.trim() } : {}),
-                originalFileName: exam.fileName,
+                ...(type === 'Radiology' && exam.bodyPart.trim() ? { bodyPart: exam.bodyPart.trim() } : {}),
             }
         })
+        setBusy(true)
+        try {
+            await cancelDraft()
+            const created = NEW_TESTS_PREVIEW
+                ? await mockCreateDraft(files)
+                : await createExamDraft({ nationalId, workplaceId: Number(workplaceId), files })
+            draftRef.current = created
+            setDraft(created)
+            return true
+        } catch (error) {
+            setFormError(errorText(error))
+            return false
+        } finally {
+            setBusy(false)
+        }
+    }, [patient, nationalId, workplaceId, canContinue, exams, doctorType, cancelDraft])
+
+    const confirmSubmission = useCallback(async (): Promise<SubmitResult> => {
+        const d = draftRef.current
+        if (!d) return { ok: false, error: 'يرجى استكمال بيانات المريض وجميع ملفات الفحص قبل الإرسال.' }
         setSubmitting(true)
         try {
-            const response = NEW_TESTS_PREVIEW ? await mockCreateSubmission() : await createLabSubmission({
-                patientId: patient.patientId,
-                nationalId,
-                workplaceId: Number(workplaceId),
-                files,
-            })
+            const response = NEW_TESTS_PREVIEW ? await mockConfirm() : await confirmExamSubmission(d.submissionId)
+            draftRef.current = null
+            setDraft(null)
             setSubmission(response)
             return { ok: true, response }
         } catch (error) {
-            return {
-                ok: false,
-                error: error instanceof Error && error.message ? error.message : 'فشل إرسال الفحص، حاول مرة أخرى.',
-            }
+            return { ok: false, error: errorText(error) }
         } finally {
             setSubmitting(false)
         }
-    }, [patient, nationalId, workplaceId, canContinue, exams])
+    }, [])
 
     const value = useMemo(() => ({
         nationalId, setNationalId, workplaceId, setWorkplaceId, workplaces, workplacesLoading,
         errors, clearError, busy, patient, exams, addExam, updateExam, removeExam,
         selectExamFile, retryExamUpload, canContinue, submitting, submission,
+        doctorType, draft, formError, createDraft, cancelDraft,
         validateStep1, confirmSubmission,
     }), [
         nationalId, setNationalId, workplaceId, setWorkplaceId, workplaces, workplacesLoading,
         errors, clearError, busy, patient, exams, addExam, updateExam, removeExam,
         selectExamFile, retryExamUpload, canContinue, submitting, submission,
+        doctorType, draft, formError, createDraft, cancelDraft,
         validateStep1, confirmSubmission,
     ])
 

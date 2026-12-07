@@ -4,6 +4,8 @@ export type NotificationKind =
   | "ended"
   | "expired"
   | "extended"
+  | "verification_expired"
+  | "file_rejected"
   | "other";
 
 export type AppNotification = {
@@ -14,4 +16,6 @@ export type AppNotification = {
   createdAt: number;
   read: boolean;
   requestId: string | null;
+  /** Lab-results submission this notification is about (lab doctors only) */
+  submissionId: string | null;
 };
