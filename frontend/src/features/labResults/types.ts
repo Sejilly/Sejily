@@ -1,5 +1,5 @@
-export type ExamType = "labs" | "radiology" | "both";
-export type FileStatus = "accepted" | "pending" | "rejected";
+export type ExamType = "labs" | "radiology";
+export type FileStatus = "accepted" | "pending" | "rejected"| "expired";
 
 export type LabFile = {
   id: string;
@@ -11,10 +11,11 @@ export type LabFile = {
   performedAt: string;
   /** Patient verification status of this file */
   status: FileStatus;
-  /** Where to open the file; when missing the name is not a link */
-  url?: string;
+  /** Radiology only */
+  bodyPart?: string;
 };
 
+/** One row of the history table. */
 export type LabSubmission = {
   id: string;
   patientName: string;
@@ -24,7 +25,9 @@ export type LabSubmission = {
   workplace: string;
   sentAt: string;
   examType: ExamType;
-  files: LabFile[];
 };
+
+/** What the "عرض الملفات" popup loads (GET Details). */
+export type LabSubmissionDetails = LabSubmission & { files: LabFile[] };
 
 export type LabFilters = { query: string; sort: string; workplace: string;};
