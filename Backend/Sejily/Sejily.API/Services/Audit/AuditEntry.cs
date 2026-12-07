@@ -7,11 +7,12 @@ namespace Sejily.API.Services.Audit;
 // declaration text in it.
 public record AuditEntry(
     AuditAction Action,
-    int RequestId,
+    int? RequestId,
     int SubjectPatientId,
     string EntityType,
     int EntityId,
     int? AccessId = null,
     int? WorkplaceId = null,
     int? ActorUserId = null,
-    object? Details = null);
+    object? Details = null,
+    Guid? CorrelationId = null);

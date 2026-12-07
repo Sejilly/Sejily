@@ -7,7 +7,8 @@ public class AuditLog
 {
     public int AuditId { get; set; }
 
-    public int RequestId { get; set; }
+    // Null for events not tied to an access request (for example exam processing)
+    public int? RequestId { get; set; }
 
     public int? AccessId { get; set; }
 
@@ -31,7 +32,10 @@ public class AuditLog
     // JSON payload
     public string? Details { get; set; }
 
-    public AccessRequest Request { get; set; } = null!;
+    // Groups the events of one exam file across attempts and restarts
+    public Guid? CorrelationId { get; set; }
+
+    public AccessRequest? Request { get; set; }
     public Access? Access { get; set; }
     public User? ActorUser { get; set; }
     public Patient SubjectPatient { get; set; } = null!;
