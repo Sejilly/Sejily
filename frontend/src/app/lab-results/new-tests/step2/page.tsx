@@ -45,24 +45,28 @@ function formatDate(value: string) {
     return y && m && d ? `${d}/${m}/${y}` : '—'
 }
 
-function maskNationalId(value: string) {
-    return `${'*'.repeat(Math.max(0, value.length - 4))}${value.slice(-4)}`
-}
-
 export default function NewTestsSecondStep() {
     const router = useRouter()
-    const { patient, nationalId, workplaceId, workplaces, exams, canContinue, submitting, confirmSubmission } = useNewTests()
+    const { draft, workplaceId, workplaces, doctorType, submitting, confirmSubmission, cancelDraft } = useNewTests()
     const [submitError, setSubmitError] = useState('')
     const [done, setDone] = useState(false)
 
-    const preview = NEW_TESTS_PREVIEW && (!patient || !canContinue)
+    const preview = NEW_TESTS_PREVIEW && !draft
     const view = preview
-        ? { name: PREVIEW_PATIENT.maskedName, nid: PREVIEW_PATIENT.nationalId, workplace: PREVIEW_WORKPLACE, files: PREVIEW_FILES }
+        ? { name: PREVIEW_PATIENT.maskedName, nid: '*'.repeat(10) + PREVIEW_PATIENT.nationalId.slice(-4), workplace: PREVIEW_WORKPLACE, files: PREVIEW_FILES }
         : {
-            name: patient?.maskedName ?? '—',
-            nid: nationalId,
+            name: draft?.patient.maskedName ?? '—',
+            // Backend-masked value, shown as returned.
+            nid: draft?.patient.maskedNationalId ?? '—',
             workplace: workplaces.find((item) => item.id === workplaceId)?.name ?? '—',
-            files: exams,
+            files: (draft?.files ?? []).map((f) => ({
+                id: f.fileId,
+                fileName: f.originalFileName,
+                examName: f.examName,
+                procedureDate: f.procedureDate.slice(0, 10),
+                bodyPart: f.bodyPart ?? '',
+                examType: doctorType ?? 'Analysis',
+            })),
         }
 
     const send = async () => {
@@ -81,7 +85,7 @@ export default function NewTestsSecondStep() {
         router.push('/lab-results')
     }
 
-    if (!preview && (!patient || !canContinue)) {
+    if (!preview && !draft) {
         return (
             <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center sm:p-10">
                 <div className="mx-auto grid size-12 place-items-center rounded-full bg-amber-50 text-amber-700">
@@ -113,7 +117,7 @@ export default function NewTestsSecondStep() {
                                 <IconCircle><IdIcon /></IconCircle>
                                 <div className="min-w-0">
                                     <p className="text-sm leading-[22px] text-secondary">الرقم القومي</p>
-                                    <p dir="ltr" className="mt-1 text-start text-sm leading-[22px] text-ink">{maskNationalId(view.nid)}</p>
+                                    <p dir="ltr" className="mt-1 text-start text-sm leading-[22px] text-ink">{view.nid}</p>
                                 </div>
                             </div>
                             <Divider />
@@ -127,7 +131,7 @@ export default function NewTestsSecondStep() {
                         </div>
                         <button
                             type="button"
-                            onClick={() => router.push('/lab-results/new-tests/step1?focus=national-id')}
+                            onClick={() => { void cancelDraft(); router.push('/lab-results/new-tests/step1?focus=national-id') }}
                             className="inline-flex h-8 w-fit shrink-0 items-center justify-center gap-2 rounded-lg border border-line bg-[#F8FAFC] px-3 text-sm text-secondary transition-colors hover:bg-white"
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" /></svg>
@@ -167,7 +171,7 @@ export default function NewTestsSecondStep() {
                 <Button type="button" variant="green" disabled={submitting || done} onClick={send} className="h-[50px] w-full rounded-xl text-base sm:w-[300px]">
                     {submitting || done ? 'جارٍ الإرسال...' : 'إرسال'}
                 </Button>
-                <Button type="button" variant="soft" disabled={submitting || done} onClick={() => router.push('/lab-results/new-tests/step1')} className="h-[50px] w-full rounded-xl text-base sm:w-[150px]">السابق</Button>
+                <Button type="button" variant="soft" disabled={submitting || done} onClick={() => { void cancelDraft(); router.push('/lab-results/new-tests/step1') }} className="h-[50px] w-full rounded-xl text-base sm:w-[150px]">السابق</Button>
             </div>
         </div>
     )

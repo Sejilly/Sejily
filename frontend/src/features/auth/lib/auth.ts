@@ -1,6 +1,7 @@
 
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { extractSpecialty, saveSpecialty } from "@/lib/auth/role";
+import { getInitialData } from "@/lib/api/centerExams";
+import { extractSpecialty, saveExamCenterFlag, saveSpecialty } from "@/lib/auth/role";
 
 const ACCOUNT_TYPE = "Doctor";
 
@@ -32,7 +33,16 @@ export async function login(
 
     if (data?.token) {
       sessionStorage.setItem("sejily_token", data.token);
-      saveSpecialty(extractSpecialty(data, data.token));
+      const specialty = extractSpecialty(data, data.token);
+      saveSpecialty(specialty);
+      saveExamCenterFlag(false);
+      try {
+        const init = await getInitialData();
+        if (init.examType) {
+          saveSpecialty(init.examType);
+          saveExamCenterFlag(true);
+        }
+      } catch {}
     }
 
     return { ok: true };

@@ -7,7 +7,6 @@ export const STEPS = [
 
 export const VERIFYING_HREF = "/register/verifying";
 
-// TODO: replace with data from the API
 export const SPECIALTIES = [
   "باطنة",
   "جراحة عامة",
@@ -20,21 +19,12 @@ export const SPECIALTIES = [
   "تحاليل",
 ].map((l) => ({ value: l, label: l }));
 
-/*export const WORKPLACE_TYPES = [
-  "مستشفى حكومي",
-  "مستشفى خاص",
-  "مركز تحاليل طبية",
-  "عيادة خاصة",
-  "صيدلية",
-  "مركز أشعة",
-].map((l) => ({ value: l, label: l }));*/
 export const WORKPLACE_TYPES = [
   { value: "GovernmentHospital", label: "مستشفى حكومي" },
   { value: "PrivateHospital", label: "مستشفى خاص" },
-  { value: "MedicalLab", label: "مركز تحاليل طبية" },
   { value: "PrivateClinic", label: "عيادة خاصة" },
   { value: "Pharmacy", label: "صيدلية" },
-  { value: "RadiologyCenter", label: "مركز أشعة" },
+  { value: "RadiologyAndLaboratoryCenter", label: "مركز أشعة وتحاليل" },
 ];
 
 export const workplaceTypeLabel = (value: string) =>
