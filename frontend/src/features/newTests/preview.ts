@@ -1,7 +1,7 @@
 import type { LookupPatientResult, Workplace } from "@/features/access/types";
-import type { CreateLabSubmissionResponse } from "@/lib/api/labResults";
+import type { CenterExamDraft, ConfirmExamResponse } from "@/lib/api/centerExams";
 
-export const NEW_TESTS_PREVIEW = true;
+export const NEW_TESTS_PREVIEW = process.env.NEXT_PUBLIC_NEW_TESTS_PREVIEW === "true";
 
 export const PREVIEW_PATIENT = { maskedName: "منى ع*** ا*****", nationalId: "00000000001042" };
 export const PREVIEW_WORKPLACE = "مركز الحياة للتحاليل";
@@ -34,19 +34,23 @@ export async function mockLookupPatient(nationalId: string): Promise<LookupPatie
   };
 }
 
-/** رفع وهمي بتقدم تدريجي. أي ملف اسمه فيه "fail" أو "فشل" بيفشل عشان تجرب حالة الفشل وإعادة المحاولة. */
-export async function mockUploadFile(file: File, onProgress: (bytes: number) => void): Promise<{ uploadId: string }> {
-  const steps = 6;
-  for (let i = 1; i <= steps; i++) {
-    await wait(220);
-    if (i === 4 && /fail|فشل/i.test(file.name)) throw new Error("upload failed");
-    onProgress(Math.round((file.size * i) / steps));
-  }
-  return { uploadId: `mock-${Date.now()}` };
+export async function mockCreateDraft(files: Array<{ examName: string; procedureDate: string; bodyPart?: string; file: File }>): Promise<CenterExamDraft> {
+  await wait(500);
+  return {
+    submissionId: 1,
+    status: "Draft",
+    patient: { maskedName: PREVIEW_PATIENT.maskedName, maskedNationalId: "**********1042" },
+    files: files.map((f, i) => ({
+      fileId: i + 1,
+      examName: f.examName,
+      procedureDate: f.procedureDate,
+      originalFileName: f.file.name,
+      bodyPart: f.bodyPart ?? null,
+    })),
+  };
 }
 
-export async function mockCreateSubmission(): Promise<CreateLabSubmissionResponse> {
+export async function mockConfirm(): Promise<ConfirmExamResponse> {
   await wait(500);
-  const now = new Date();
-  return { submissionId: "MOCK-1", status: "Pending", sentAt: now.toISOString(), expiresAt: new Date(now.getTime() + 48 * 3600_000).toISOString() };
+  return { message: "Exam submission was submitted successfully.", submissionId: 1, status: "Submitted", submittedAt: new Date().toISOString(), closedAccesses: 1 };
 }

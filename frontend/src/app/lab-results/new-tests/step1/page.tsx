@@ -6,7 +6,6 @@ import { Field } from '@/components/ui/Field'
 import { Select } from '@/components/ui/Select'
 import { CalendarIcon } from '@/components/icons'
 import { ar } from 'date-fns/locale'
-import { getDoctorExamType } from '@/lib/auth/role'
 import { TextInput } from '@/components/ui/TextInput'
 import { Button } from '@/components/ui/Button'
 import { ComboBox, type ComboOption } from '@/components/ui/ComboBox'
@@ -69,15 +68,8 @@ function formatMB(bytes: number) {
     return mb >= 0.1 ? `${mb.toFixed(1)} ميجابايت` : `${Math.max(1, Math.round(bytes / 1024))} كيلوبايت`
 }
 
-function useDoctorExamType() {
-    const [type, setType] = useState<ExamType | null>(null)
-    useEffect(() => { setType(getDoctorExamType()) }, [])
-    return type
-}
-
 function ExamFileCard({ exam, index, attempted }: { exam: ExamDraft; index: number; attempted: boolean }) {
-    const { updateExam, removeExam, selectExamFile, retryExamUpload, exams } = useNewTests()
-    const doctorType = useDoctorExamType()
+    const { updateExam, removeExam, selectExamFile, retryExamUpload, exams, doctorType } = useNewTests()
     const known = findExamSuggestion(exam.examName)
     const resolvedType: ExamType | '' = doctorType ?? known?.type ?? (exam.examName.trim() ? 'Analysis' : '')
     const isRadiology = resolvedType === 'Radiology'
@@ -247,7 +239,7 @@ export default function NewTestsFirstStep() {
     const router = useRouter()
     const {
         nationalId, setNationalId, workplaceId, setWorkplaceId, workplaces, workplacesLoading,
-        errors, clearError, exams, addExam, canContinue, busy, validateStep1,
+        errors, clearError, exams, addExam, canContinue, busy, validateStep1, createDraft, cancelDraft, formError,
     } = useNewTests()
     const workplaceOptions = useMemo(() => workplaces.map((workplace) => ({ value: workplace.id, label: workplace.name })), [workplaces])
     const hasUploadInProgress = exams.some((exam) => exam.uploadStatus === 'uploading')
@@ -290,6 +282,11 @@ export default function NewTestsFirstStep() {
             return
         }
         if (hasUploadInProgress || !canContinue) return
+        // Creates the Draft on the backend; the review screen shows what the server stored.
+        if (!(await createDraft())) {
+            document.getElementById('form-error')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+            return
+        }
         router.push('/lab-results/new-tests/step2')
     }
 
@@ -313,7 +310,7 @@ export default function NewTestsFirstStep() {
                             }}
                         />
                         {!workplacesLoading && workplaceOptions.length === 0 && (
-                            <p role="alert" className="mt-2 text-xs leading-5 text-danger">لا توجد جهة عمل مسجلة من نوع مركز تحاليل طبية أو مركز أشعة.</p>
+                            <p role="alert" className="mt-2 text-xs leading-5 text-danger">لا توجد جهة عمل مسجلة من نوع مركز أشعة وتحاليل.</p>
                         )}
                     </Field>
                     <Field id="national-id" label="الرقم القومي للمريض" required error={errors.nationalId}>
@@ -355,6 +352,9 @@ export default function NewTestsFirstStep() {
                 </div>
             </section>
 
+            {formError && (
+                <div id="form-error" role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-danger">{formError}</div>
+            )}
             <div className="flex flex-col gap-3 pb-2 sm:flex-row sm:justify-end sm:gap-5">
                 <Button
                     type="button"
@@ -363,9 +363,9 @@ export default function NewTestsFirstStep() {
                     onClick={goNext}
                     className="h-[50px] w-full rounded-xl text-base disabled:opacity-100 sm:w-[300px]"
                 >
-                    {busy ? 'جارٍ التحقق من المريض...' : 'التالي'}
+                    {busy ? 'جارٍ التحقق...' : 'التالي'}
                 </Button>
-                <Button type="button" variant="soft" onClick={() => router.push('/lab-results')} className="h-[50px] w-full rounded-xl text-base sm:w-[150px]">
+                <Button type="button" variant="soft" onClick={() => { void cancelDraft(); router.push('/lab-results') }} className="h-[50px] w-full rounded-xl text-base sm:w-[150px]">
                     إلغاء
                 </Button>
             </div>

@@ -1,18 +1,21 @@
 import { ROUTES } from "@/lib/routes";
 
-export const ENFORCE_ROLE_GUARD = false;
+export const ENFORCE_ROLE_GUARD = true;
 
 export const SPECIALTY_KEY = "sejily_specialty";
 
 export type DoctorKind = "general" | "examCenter";
 
+export function isRadiologySpecialty(value: unknown): boolean {
+  return typeof value === "string" && /radiolog|x-?ray|أشعة|اشعة|الأشعة|الاشعة|اشعه/i.test(value);
+}
+
+export function isLabSpecialty(value: unknown): boolean {
+  return typeof value === "string" && /lab|analy|patholog|تحاليل|تحليل|تحاليل/i.test(value);
+}
+
 export function isExamCenterSpecialty(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  const v = value.trim().toLowerCase();
-  return (
-    v.includes("أشعة") || v.includes("اشعة") || v.includes("تحاليل") ||
-    v.includes("radiolog") || v.includes("analysis") || v.includes("lab")
-  );
+  return isRadiologySpecialty(value) || isLabSpecialty(value);
 }
 
 function decodeJwt(token: string): Record<string, unknown> | null {
@@ -29,17 +32,23 @@ function decodeJwt(token: string): Record<string, unknown> | null {
   }
 }
 
+export const EXAM_CENTER_KEY = "sejily_exam_center";
+
+function flatten(v: unknown, out: Array<[string, string]> = [], key = ""): Array<[string, string]> {
+  if (typeof v === "string") out.push([key, v]);
+  else if (Array.isArray(v)) v.forEach((x) => flatten(x, out, key));
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) flatten(x, out, k);
+  return out;
+}
+
 export function extractSpecialty(data: unknown, token?: string): string | null {
-  const keys = ["specialization", "specialty", "Specialization", "Specialty"];
-  const pick = (o: Record<string, unknown> | null | undefined) => {
-    if (!o) return null;
-    for (const k of keys) if (typeof o[k] === "string" && o[k]) return o[k] as string;
-    return null;
-  };
-  const direct = pick(data as Record<string, unknown> | null);
-  if (direct) return direct;
-  const doctor = (data as { doctor?: Record<string, unknown> } | null)?.doctor;
-  return pick(doctor) ?? pick(token ? decodeJwt(token) : null);
+  const sources = [data, token ? decodeJwt(token) : null];
+  for (const src of sources) {
+    const pairs = flatten(src);
+    const named = pairs.find(([k, v]) => /special/i.test(k) && v.trim());
+    if (named) return named[1];
+  }
+  return null;
 }
 
 export function saveSpecialty(specialty: string | null) {
@@ -49,11 +58,19 @@ export function saveSpecialty(specialty: string | null) {
   } catch {}
 }
 
+export function saveExamCenterFlag(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(EXAM_CENTER_KEY, "1");
+    else sessionStorage.removeItem(EXAM_CENTER_KEY);
+  } catch {}
+}
+
 export function getDoctorKind(): DoctorKind {
   if (typeof window === "undefined") return "general";
   try {
     const s = sessionStorage.getItem(SPECIALTY_KEY) ?? process.env.NEXT_PUBLIC_DEV_SPECIALTY;
-    return isExamCenterSpecialty(s) ? "examCenter" : "general";
+    if (isExamCenterSpecialty(s) || sessionStorage.getItem(EXAM_CENTER_KEY) === "1") return "examCenter";
+    return "general";
   } catch {
     return "general";
   }
@@ -62,10 +79,9 @@ export function getDoctorKind(): DoctorKind {
 export function getDoctorExamType(): "Analysis" | "Radiology" | null {
   if (typeof window === "undefined") return null;
   try {
-    const s = (sessionStorage.getItem(SPECIALTY_KEY) ?? process.env.NEXT_PUBLIC_DEV_SPECIALTY ?? "").toLowerCase();
-    if (!s) return null;
-    if (s.includes("أشعة") || s.includes("اشعة") || s.includes("radiolog")) return "Radiology";
-    if (s.includes("تحاليل") || s.includes("analysis") || s.includes("lab")) return "Analysis";
+    const s = sessionStorage.getItem(SPECIALTY_KEY) ?? process.env.NEXT_PUBLIC_DEV_SPECIALTY ?? "";
+    if (isRadiologySpecialty(s)) return "Radiology";
+    if (isLabSpecialty(s)) return "Analysis";
     return null;
   } catch {
     return null;
