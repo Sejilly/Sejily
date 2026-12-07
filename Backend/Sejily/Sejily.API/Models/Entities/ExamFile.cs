@@ -41,7 +41,57 @@ namespace Sejily.API.Models.Entities
         // Will be linked to F5 later
         public int? LinkedOrderId { get; set; }
 
+        // AI extraction results
+        public string? AiJobId { get; set; }
+
+        public Guid? AiRequestId { get; set; }
+
+        public int ProcessingAttemptCount { get; set; }
+
+        // Raw OCR text: stored only, never returned by an API or logged
+        public string? OcrText { get; set; }
+
+        public string? ExtractionMethod { get; set; }
+
+        public string? DocumentLanguage { get; set; }
+
+        public int? PageCount { get; set; }
+
+        public decimal? QualityScore { get; set; }
+
+        // The procedure date written in the report, if it could be read
+        public DateTime? ReportDate { get; set; }
+
+        public string? DictionaryVersion { get; set; }
+
+        public string? ContractVersion { get; set; }
+
+        public string? ExtractionModelVersion { get; set; }
+
+        public string? ExtractionPromptVersion { get; set; }
+
+        public string? WarningsJson { get; set; }
+
+        public string? AiExtractionResponseJson { get; set; }
+
+        public DateTime? ProcessedAt { get; set; }
+
+        // Explanation claim; released after every explain attempt
+        public bool ExplanationInProgress { get; set; }
+
+        public DateTime? ExplanationStartedAt { get; set; }
+
+        // The AI "explainable" value of the last extraction; null = not processed yet
+        public bool? Explainable { get; set; }
+
         // Navigation Property
         public ExamSubmission Submission { get; set; } = null!;
+
+        public ICollection<LabObservation> Observations { get; set; }
+            = new List<LabObservation>();
+
+        public RadiologyResult? RadiologyResult { get; set; }
+
+        public ExamExplanation? Explanation { get; set; }
     }
 }

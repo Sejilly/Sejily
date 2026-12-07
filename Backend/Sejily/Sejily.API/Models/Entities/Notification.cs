@@ -27,7 +27,14 @@ public class Notification
     // Soft delete; does not affect the request
     public DateTime? DeletedAt { get; set; }
 
+    // F7 notifications: the exam submission / file they refer to. Null for F6 notifications.
+    public int? SubmissionId { get; set; }
+
+    public int? ExamFileId { get; set; }
+
     public User RecipientUser { get; set; } = null!;
     public Patient? SubjectPatient { get; set; }
     public AccessRequest? Request { get; set; }
+    public ExamSubmission? Submission { get; set; }
+    public ExamFile? ExamFile { get; set; }
 }

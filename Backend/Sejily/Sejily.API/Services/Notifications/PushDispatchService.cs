@@ -84,13 +84,20 @@ public class PushDispatchService : BackgroundService
                 RequestId = n.RequestId,
                 RecipientUserId = n.RecipientUserId,
                 SubjectPatientId = n.SubjectPatientId,
+                SubmissionId = n.SubmissionId,
+                ExamFileId = n.ExamFileId,
+                ExamName = n.ExamFile != null ? n.ExamFile.ExamName : null,
                 RecipientIsDoctor = n.RecipientUser.AccountType == AccountType.Doctor,
                 DoctorName = n.Request != null ? n.Request.Doctor.User.FullName : null,
                 DoctorSpecialization = n.Request != null ? n.Request.Doctor.Specialization : null,
-                WorkplaceName = n.Request != null ? n.Request.Workplace.Name : null,
+                WorkplaceName = n.Request != null
+                    ? n.Request.Workplace.Name
+                    : (n.Submission != null ? n.Submission.Workplace.Name : null),
                 RecordOwnerName = n.Request != null
                     ? n.Request.RecipientPatient.User.FullName
-                    : (n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null),
+                    : (n.ExamFile != null
+                        ? n.ExamFile.Submission.Patient.User.FullName
+                        : (n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null)),
                 DependentName = n.SubjectPatient != null ? n.SubjectPatient.User.FullName : null,
                 DependentRelationship = db.GuardianPatients
                     .Where(gp => gp.GuardianId == n.RecipientUserId && gp.PatientId == n.SubjectPatientId)
@@ -125,7 +132,8 @@ public class PushDispatchService : BackgroundService
             DependentName = row.DependentName,
             DependentRelationship = row.DependentRelationship,
             WorkplaceName = row.WorkplaceName ?? string.Empty,
-            LabType = null
+            LabType = null,
+            ExamName = row.ExamName
         });
 
         // Extra data sent with the push. When the user taps it, the mobile app reads "requestId" to open
@@ -136,7 +144,9 @@ public class PushDispatchService : BackgroundService
             ["notificationId"] = notificationId.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["type"] = row.Type.ToString(),
             ["requestId"] = row.RequestId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
-            ["subjectPatientId"] = row.SubjectPatientId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+            ["subjectPatientId"] = row.SubjectPatientId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            ["submissionId"] = row.SubmissionId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            ["examFileId"] = row.ExamFileId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
         };
 
         var tokens = await db.DeviceTokens
@@ -188,6 +198,9 @@ public class PushDispatchService : BackgroundService
     {
         public Models.Enums.Notifications.NotificationType Type { get; set; }
         public int? RequestId { get; set; }
+        public int? SubmissionId { get; set; }
+        public int? ExamFileId { get; set; }
+        public string? ExamName { get; set; }
         public int RecipientUserId { get; set; }
         public int? SubjectPatientId { get; set; }
         public bool RecipientIsDoctor { get; set; }

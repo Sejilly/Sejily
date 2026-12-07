@@ -40,5 +40,9 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 
         builder.HasIndex(x => new { x.RequestId, x.OccurredAt });
         builder.HasIndex(x => new { x.SubjectPatientId, x.OccurredAt });
+
+        // Trace all events of one exam file; most rows have no correlation id
+        builder.HasIndex(x => new { x.CorrelationId, x.OccurredAt })
+            .HasFilter("[CorrelationId] IS NOT NULL");
     }
 }

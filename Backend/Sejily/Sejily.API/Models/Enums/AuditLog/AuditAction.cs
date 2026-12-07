@@ -20,5 +20,17 @@ public enum AuditAction
     AccessExpired = 15,
     RecordViewed = 16,
     RejectionFinalized = 17,
-    AccessEndDateChanged = 18
+    AccessEndDateChanged = 18,
+
+    // F7 exam processing (the AI extraction workflow)
+    ExamProcessingStarted = 19,
+    ExamProcessingAttemptFailed = 20,
+    ExamProcessingCompleted = 21,
+    ExamProcessingLowConfidence = 22,
+    ExamProcessingFailed = 23,
+
+    // F7 exam explanation (the explain endpoint)
+    ExamExplanationGenerated = 24,
+    ExamExplanationInsufficientData = 25,
+    ExamExplanationFailed = 26
 }

@@ -189,6 +189,33 @@ public class Program
         // Creating notifications (other features call this; it does not call SaveChanges itself)
         builder.Services.AddScoped<Sejily.API.Services.Notifications.INotificationService,
             Sejily.API.Services.Notifications.NotificationService>();
+        // The three exam notifications (the submission / verification owners call these)
+        builder.Services.AddScoped<Sejily.API.Services.Notifications.IExamNotificationService,
+            Sejily.API.Services.Notifications.ExamNotificationService>();
+        // Exam audit rows: no access request, grouped by the exam file's correlation id
+        builder.Services.AddScoped<Sejily.API.Services.Audit.IExamAuditWriter,
+            Sejily.API.Services.Audit.ExamAuditWriter>();
+        // The patient's exam details page (F7 Spec 8.1)
+        builder.Services.AddScoped<Sejily.API.Services.Exams.IExamDetailsService,
+            Sejily.API.Services.Exams.ExamDetailsService>();
+        // F7 AI extraction: configuration, typed client and the scan-based worker (Spec 6, 7, 10)
+        builder.Services.Configure<Sejily.API.Settings.AiServiceOptions>(
+            builder.Configuration.GetSection(Sejily.API.Settings.AiServiceOptions.SectionName));
+        builder.Services.Configure<Sejily.API.Settings.ExamProcessingOptions>(
+            builder.Configuration.GetSection(Sejily.API.Settings.ExamProcessingOptions.SectionName));
+        builder.Services.AddHttpClient<Sejily.API.Services.Exams.Ai.IAiExtractionClient,
+            Sejily.API.Services.Exams.Ai.AiExtractionClient>((sp, http) =>
+        {
+            // The key is only ever put in the header here; it is never logged.
+            var ai = sp.GetRequiredService<
+                Microsoft.Extensions.Options.IOptions<Sejily.API.Settings.AiServiceOptions>>().Value;
+            if (ai.IsConfigured)
+            {
+                http.BaseAddress = new Uri(ai.BaseUrl!.TrimEnd('/') + "/");
+                http.DefaultRequestHeaders.Add("X-API-Key", ai.ApiKey!);
+            }
+        });
+        builder.Services.AddHostedService<Sejily.API.Services.Exams.ExamProcessingWorker>();
         // Push queue (one shared Channel) and the background worker that sends the pushes
         builder.Services.AddSingleton<Channel<Sejily.API.Services.Notifications.PushJob>>(
             Channel.CreateUnbounded<Sejily.API.Services.Notifications.PushJob>());
