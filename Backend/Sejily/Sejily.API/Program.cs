@@ -195,6 +195,9 @@ public class Program
         // Exam audit rows: no access request, grouped by the exam file's correlation id
         builder.Services.AddScoped<Sejily.API.Services.Audit.IExamAuditWriter,
             Sejily.API.Services.Audit.ExamAuditWriter>();
+        // The patient's exam details page (F7 Spec 8.1)
+        builder.Services.AddScoped<Sejily.API.Services.Exams.IExamDetailsService,
+            Sejily.API.Services.Exams.ExamDetailsService>();
         // Push queue (one shared Channel) and the background worker that sends the pushes
         builder.Services.AddSingleton<Channel<Sejily.API.Services.Notifications.PushJob>>(
             Channel.CreateUnbounded<Sejily.API.Services.Notifications.PushJob>());
