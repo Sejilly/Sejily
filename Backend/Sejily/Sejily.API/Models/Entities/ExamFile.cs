@@ -54,6 +54,10 @@ namespace Sejily.API.Models.Entities
 
         public int ProcessingAttemptCount { get; set; }
 
+        // Retries caused by network errors, 429/503 on submit and a lost job.
+        // They have their own budget and do not use up ProcessingAttemptCount.
+        public int TransientRetryCount { get; set; }
+
         // Raw OCR text: stored only, never returned by an API or logged
         public string? OcrText { get; set; }
 

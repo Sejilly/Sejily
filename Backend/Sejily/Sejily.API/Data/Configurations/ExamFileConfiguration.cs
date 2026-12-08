@@ -74,6 +74,9 @@ namespace Sejily.API.Data.Configurations
             builder.Property(e => e.ProcessingAttemptCount)
                 .HasDefaultValue(0);
 
+            builder.Property(e => e.TransientRetryCount)
+                .HasDefaultValue(0);
+
             builder.Property(e => e.ExtractionMethod)
                 .HasMaxLength(50);
 

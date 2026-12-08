@@ -22,19 +22,22 @@ public class ExamExplanationService : IExamExplanationService
     private readonly IExamAuditWriter _audit;
     private readonly TimeProvider _clock;
     private readonly IOptions<ExamProcessingOptions> _options;
+    private readonly ILogger<ExamExplanationService>? _logger;
 
     public ExamExplanationService(
         SejilyDbContext db,
         IAiExtractionClient client,
         IExamAuditWriter audit,
         TimeProvider clock,
-        IOptions<ExamProcessingOptions> options)
+        IOptions<ExamProcessingOptions> options,
+        ILogger<ExamExplanationService>? logger = null)
     {
         _db = db;
         _client = client;
         _audit = audit;
         _clock = clock;
         _options = options;
+        _logger = logger;
     }
 
     public async Task<ExplainResult> ExplainAsync(
@@ -215,11 +218,24 @@ public class ExamExplanationService : IExamExplanationService
 
         // Grounded rows only, in id order; the integer id is the stable observation
         // identity, sent as its plain text form (e.g. "501").
-        request.Observations = (await _db.LabObservations
-                .AsNoTracking()
-                .Where(o => o.ExamFileId == file.Id && o.Grounded)
-                .OrderBy(o => o.Id)
-                .ToListAsync(cancellationToken))
+        // The AI service accepts a limited number of observations; one extra row tells
+        // us that the report has more than the limit.
+        var maxObservations = Math.Max(1, _options.Value.ExplainMaxObservations);
+        var rows = await _db.LabObservations
+            .AsNoTracking()
+            .Where(o => o.ExamFileId == file.Id && o.Grounded)
+            .OrderBy(o => o.Id)
+            .Take(maxObservations + 1)
+            .ToListAsync(cancellationToken);
+        if (rows.Count > maxObservations)
+        {
+            rows.RemoveAt(rows.Count - 1);
+            _logger?.LogWarning(
+                "Exam file {ExamFileId}: more than {Max} observations, only the first {Max} are sent.",
+                file.Id, maxObservations, maxObservations);
+        }
+
+        request.Observations = rows
             .Select(o => new AiExplainObservation
             {
                 TestId = o.TestId,
