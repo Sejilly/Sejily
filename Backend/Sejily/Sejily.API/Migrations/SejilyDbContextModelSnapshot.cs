@@ -209,7 +209,7 @@ namespace Sejily.API.Migrations
                         {
                             t.HasCheckConstraint("CK_Accesses_Expiry_After_Start", "ExpiresAt IS NULL OR ExpiresAt > StartAt");
 
-                            t.HasCheckConstraint("CK_Accesses_Permanent_Expiry", "(ValidityType = 'Permanent' AND ExpiresAt IS NULL)\r\nOR\r\n(ValidityType <> 'Permanent' AND ExpiresAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Accesses_Permanent_Expiry", "(ValidityType = 'Permanent' AND ExpiresAt IS NULL)\nOR\n(ValidityType <> 'Permanent' AND ExpiresAt IS NOT NULL)");
                         });
                 });
 
@@ -327,7 +327,7 @@ namespace Sejily.API.Migrations
 
                     b.ToTable("AccessRequests", null, t =>
                         {
-                            t.HasCheckConstraint("CK_AccessRequests_Decision_DecidedAt", "(Decision IS NULL AND DecidedAt IS NULL)\r\nOR\r\n(Decision IS NOT NULL AND DecidedAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_AccessRequests_Decision_DecidedAt", "(Decision IS NULL AND DecidedAt IS NULL)\nOR\n(Decision IS NOT NULL AND DecidedAt IS NOT NULL)");
                         });
                 });
 
@@ -688,7 +688,7 @@ namespace Sejily.API.Migrations
 
                     b.ToTable("EmergencyReviews", null, t =>
                         {
-                            t.HasCheckConstraint("CK_EmergencyReviews_Response_RespondedAt", "(PatientResponse IS NULL AND RespondedAt IS NULL)\r\nOR\r\n(PatientResponse IS NOT NULL AND RespondedAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_EmergencyReviews_Response_RespondedAt", "(PatientResponse IS NULL AND RespondedAt IS NULL)\nOR\n(PatientResponse IS NOT NULL AND RespondedAt IS NOT NULL)");
                         });
                 });
 
@@ -863,11 +863,20 @@ namespace Sejily.API.Migrations
                     b.Property<DateTime?>("ReportDate")
                         .HasColumnType("date");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("SubmissionId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("VerificationDecidedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("VerificationStatus")
                         .IsRequired()
@@ -882,6 +891,8 @@ namespace Sejily.API.Migrations
                     b.HasIndex("FileHash");
 
                     b.HasIndex("SubmissionId");
+
+                    b.HasIndex("VerificationStatus", "SentAt");
 
                     b.ToTable("ExamFiles");
                 });
