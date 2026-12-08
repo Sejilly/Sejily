@@ -76,12 +76,16 @@ public sealed class ExplanationView
     public required ExamExplanationStatus Status { get; init; }
 
     // Set only when Generated; empty for radiology (the summary carries it all).
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required List<ExplanationItemView>? Items { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required string? OverallSummary { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required string? Disclaimer { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required DateTime? GeneratedAt { get; init; }
 }
 

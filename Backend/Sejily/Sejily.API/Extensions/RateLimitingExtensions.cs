@@ -16,6 +16,7 @@ public static class RateLimitingExtensions
     public const string General = "general";
     public const string Write = "write";
     public const string EmergencyRespond = "emergency-respond";
+    public const string ExamExplain = "exam-explain";
 
     public static IServiceCollection AddSejilyRateLimiting(this IServiceCollection services)
     {
@@ -46,6 +47,8 @@ public static class RateLimitingExtensions
                 context => CreatePartition(context, limits => limits.WritePerMinute));
             options.AddPolicy(EmergencyRespond,
                 context => CreatePartition(context, limits => limits.EmergencyRespondPerMinute));
+            options.AddPolicy(ExamExplain,
+                context => CreatePartition(context, limits => limits.ExamExplainPerMinute));
         });
 
         return services;

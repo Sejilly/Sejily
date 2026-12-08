@@ -198,6 +198,9 @@ public class Program
         // The patient's exam details page (F7 Spec 8.1)
         builder.Services.AddScoped<Sejily.API.Services.Exams.IExamDetailsService,
             Sejily.API.Services.Exams.ExamDetailsService>();
+        // The patient's "explain this result" workflow (F7 Spec 6.2)
+        builder.Services.AddScoped<Sejily.API.Services.Exams.IExamExplanationService,
+            Sejily.API.Services.Exams.ExamExplanationService>();
         // F7.4-F7.6: patient verification API. The OCR hook is deliberately a no-op until its owner
         // supplies an implementation; the existing OCR worker continues to scan verified files.
         builder.Services.AddScoped<Sejily.API.Application.ExamVerification.IExamFileProcessingTrigger,
