@@ -1,0 +1,44 @@
+"""One error format for the whole API: {"error": {code, message, request_id, retryable}}."""
+from fastapi import Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.schemas import ErrorCode
+
+_RETRYABLE_CODES = frozenset(
+    {ErrorCode.BUSY, ErrorCode.UNAVAILABLE, ErrorCode.EXPLAIN_UNAVAILABLE}
+)
+_HTTP_BAD_REQUEST = 400
+
+
+class ApiError(Exception):
+    """Raise this anywhere; the handler below turns it into a JSON response."""
+
+    def __init__(
+        self, status_code: int, code: ErrorCode, message: str, request_id: str | None = None
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.request_id = request_id
+        self.retryable = code in _RETRYABLE_CODES
+
+
+def _body(code: ErrorCode, message: str, request_id: str | None, retryable: bool) -> dict:
+    return {"error": {"code": code.value, "message": message,
+                      "request_id": request_id, "retryable": retryable}}
+
+
+async def api_error_handler(_: Request, exc: ApiError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code,
+                        content=_body(exc.code, exc.message, exc.request_id, exc.retryable))
+
+
+async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """The contract uses 400 INVALID_REQUEST (not FastAPI's default 422)."""
+    parts = [
+        f"{'.'.join(str(p) for p in e['loc'] if p != 'body')}: {e['msg']}" for e in exc.errors()
+    ]
+    return JSONResponse(status_code=_HTTP_BAD_REQUEST,
+                        content=_body(ErrorCode.INVALID_REQUEST, "; ".join(parts), None, False))
