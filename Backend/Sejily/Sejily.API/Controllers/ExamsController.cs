@@ -45,8 +45,9 @@ public class ExamsController : ControllerBase
     // account's verified file, 409 EXPLAIN_NOT_AVAILABLE with the current reason code
     // when the button is not Enabled, 409 EXPLAIN_IN_PROGRESS for a concurrent call,
     // 503 for a technical failure, 200 with the stored or fresh terminal result.
+    // Error bodies are { code, errors[] } as in the Flutter contract.
     [HttpPost("{examFileId:int}/explain")]
-    [EnableRateLimiting(RateLimitingExtensions.Write)]
+    [EnableRateLimiting(RateLimitingExtensions.ExamExplain)]
     public async Task<IActionResult> Explain(int examFileId, CancellationToken cancellationToken)
     {
         var result = await _explanations.ExplainAsync(examFileId, ActiveUserId(), cancellationToken);
@@ -56,16 +57,20 @@ public class ExamsController : ControllerBase
             ExplainOutcome.NotFound => NotFound(),
             ExplainOutcome.InProgress => Conflict(new
             {
-                code = "EXPLAIN_IN_PROGRESS"
+                code = "EXPLAIN_IN_PROGRESS",
+                errors = new[] { "هناك طلب شرح آخر قيد التنفيذ لنفس الملف." }
             }),
             ExplainOutcome.NotAvailable => Conflict(new
             {
                 code = "EXPLAIN_NOT_AVAILABLE",
+                errors = new[] { result.NotAvailableMessage ?? "تعذر توليد الشرح حاليًا." },
                 reasonCode = result.NotAvailableReasonCode
             }),
-            ExplainOutcome.TechnicalFailure => Problem(
-                statusCode: StatusCodes.Status503ServiceUnavailable,
-                detail: "تعذر توليد الشرح حاليًا، حاول مرة أخرى."),
+            ExplainOutcome.TechnicalFailure => StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                code = "EXPLAIN_TEMPORARILY_UNAVAILABLE",
+                errors = new[] { "تعذر توليد الشرح حاليًا، حاول مرة أخرى." }
+            }),
             _ => Ok(result.Response!)
         };
     }

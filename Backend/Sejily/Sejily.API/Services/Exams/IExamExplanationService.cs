@@ -27,6 +27,9 @@ public sealed class ExplainResult
 
     // Set for NotAvailable: the reason code the button currently shows.
     public string? NotAvailableReasonCode { get; init; }
+
+    // Set for NotAvailable: the Arabic message the button currently shows.
+    public string? NotAvailableMessage { get; init; }
 }
 
 public interface IExamExplanationService

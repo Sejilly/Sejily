@@ -30,18 +30,21 @@ public class ExamProcessingWorker : BackgroundService
     private readonly IOptions<ExamProcessingOptions> _options;
     private readonly IOptions<AiServiceOptions> _aiOptions;
     private readonly ILogger<ExamProcessingWorker> _logger;
+    private readonly TimeProvider _clock;
     private readonly HashSet<int> _inFlight = new();
 
     public ExamProcessingWorker(
         IServiceScopeFactory scopeFactory,
         IOptions<ExamProcessingOptions> options,
         IOptions<AiServiceOptions> aiOptions,
-        ILogger<ExamProcessingWorker> logger)
+        ILogger<ExamProcessingWorker> logger,
+        TimeProvider? clock = null)
     {
         _scopeFactory = scopeFactory;
         _options = options;
         _aiOptions = aiOptions;
         _logger = logger;
+        _clock = clock ?? TimeProvider.System;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -250,12 +253,14 @@ public class ExamProcessingWorker : BackgroundService
 
                     continue; // retry with a fresh attempt
                 }
-                catch (HttpRequestException)
+                catch (Exception ex) when (ex is HttpRequestException
+                                           || (ex is OperationCanceledException && !stoppingToken.IsCancellationRequested))
                 {
-                    _logger.LogWarning("Exam file {ExamFileId}: submit failed with a network error.",
-                        examFileId);
+                    var networkCode = (ex is OperationCanceledException) ? "TIMEOUT" : "NETWORK_ERROR";
+                    _logger.LogWarning("Exam file {ExamFileId}: submit failed with {Code}.",
+                        examFileId, networkCode);
                     var done = await HandleFailedAttemptAsync(db, audit, examFileId,
-                        file.Submission.PatientId, attemptCount, "NETWORK_ERROR", retryable: true,
+                        file.Submission.PatientId, attemptCount, networkCode, retryable: true,
                         requestId, rawJson: null, stoppingToken);
                     if (done)
                     {
@@ -324,12 +329,14 @@ public class ExamProcessingWorker : BackgroundService
 
                     break;
                 }
-                catch (HttpRequestException)
+                catch (Exception ex) when (ex is HttpRequestException
+                                           || (ex is OperationCanceledException && !stoppingToken.IsCancellationRequested))
                 {
-                    _logger.LogWarning("Exam file {ExamFileId}: poll failed with a network error.",
-                        examFileId);
+                    var networkCode = (ex is OperationCanceledException) ? "TIMEOUT" : "NETWORK_ERROR";
+                    _logger.LogWarning("Exam file {ExamFileId}: poll failed with {Code}.",
+                        examFileId, networkCode);
                     var done = await HandleFailedAttemptAsync(db, audit, examFileId,
-                        file.Submission.PatientId, attemptCount, "NETWORK_ERROR", retryable: true,
+                        file.Submission.PatientId, attemptCount, networkCode, retryable: true,
                         requestId, rawJson: lastRawJson, stoppingToken);
                     if (done)
                     {
@@ -604,6 +611,12 @@ public class ExamProcessingWorker : BackgroundService
                     .SetProperty(f => f.AiExtractionResponseJson, rawJson), ct);
         }
 
+        var workplaceId = await db.ExamFiles
+            .AsNoTracking()
+            .Where(f => f.Id == examFileId)
+            .Select(f => (int?)f.Submission.WorkplaceId)
+            .SingleOrDefaultAsync(ct);
+
         var maxRetries = _options.Value.MaxRetries;
         if (retryable && attemptCount < 1 + maxRetries)
         {
@@ -623,13 +636,14 @@ public class ExamProcessingWorker : BackgroundService
                 AuditAction.ExamProcessingAttemptFailed,
                 examFileId,
                 subjectPatientId,
-                details: new { attempt = attemptCount + 1, code, requestId = newRequestId.ToString("D") });
+                workplaceId,
+                details: new { attempt = attemptCount, code, requestId = requestId.ToString("D") });
             await db.SaveChangesAsync(ct);
             return false;
         }
 
         // Hoisted: DateTime.SpecifyKind is not translatable inside an expression tree.
-        var failedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
+        var failedAt = _clock.GetUtcNow().UtcDateTime;
         var failed = await db.ExamFiles
             .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
             .ExecuteUpdateAsync(u => u
@@ -644,7 +658,8 @@ public class ExamProcessingWorker : BackgroundService
             AuditAction.ExamProcessingFailed,
             examFileId,
             subjectPatientId,
-            details: new { attempt = attemptCount, code });
+            workplaceId,
+            details: new { attempt = attemptCount, code, requestId = requestId.ToString("D") });
         await db.SaveChangesAsync(ct);
         return true;
     }

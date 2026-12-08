@@ -16,4 +16,7 @@ public class RateLimitSettings
 
     /// <summary>Confirm / deny / undo of an emergency access (requests per minute).</summary>
     public int EmergencyRespondPerMinute { get; set; } = 6;
+
+    /// <summary>The "explain this result" action of an exam file (requests per minute).</summary>
+    public int ExamExplainPerMinute { get; set; } = 5;
 }

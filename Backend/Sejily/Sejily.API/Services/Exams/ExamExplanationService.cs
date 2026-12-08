@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Sejily.API.Data;
 using Sejily.API.Models.Enums.AuditLog;
 using Sejily.API.Models.Enums.F7Request;
 using Sejily.API.Services.Audit;
 using Sejily.API.Services.Exams.Ai;
 using Sejily.API.DTOs.Exams;
+using Sejily.API.Settings;
 
 namespace Sejily.API.Services.Exams;
 
@@ -15,28 +17,24 @@ namespace Sejily.API.Services.Exams;
 // nothing so the button stays Enabled and the user can retry.
 public class ExamExplanationService : IExamExplanationService
 {
-    // The language of the simplified explanations; the app is Arabic-only.
-    private const string Language = "ar";
-
-    // A crash between the claim and the release must not lock the file forever: a
-    // claim older than this is taken over by the next request.
-    private static readonly TimeSpan ClaimStaleness = TimeSpan.FromMinutes(5);
-
     private readonly SejilyDbContext _db;
     private readonly IAiExtractionClient _client;
     private readonly IExamAuditWriter _audit;
     private readonly TimeProvider _clock;
+    private readonly IOptions<ExamProcessingOptions> _options;
 
     public ExamExplanationService(
         SejilyDbContext db,
         IAiExtractionClient client,
         IExamAuditWriter audit,
-        TimeProvider clock)
+        TimeProvider clock,
+        IOptions<ExamProcessingOptions> options)
     {
         _db = db;
         _client = client;
         _audit = audit;
         _clock = clock;
+        _options = options;
     }
 
     public async Task<ExplainResult> ExplainAsync(
@@ -68,13 +66,16 @@ public class ExamExplanationService : IExamExplanationService
             {
                 Outcome = ExplainOutcome.NotAvailable,
                 Response = null,
-                NotAvailableReasonCode = button.ReasonCode
+                NotAvailableReasonCode = button.ReasonCode,
+                NotAvailableMessage = button.Message
             };
         }
 
         // Database-atomic claim; the in-memory state is never the only protection.
         var now = _clock.GetUtcNow().UtcDateTime;
-        var staleBefore = now - ClaimStaleness;
+        // A crash between the claim and the release must not lock the file forever: a
+        // claim older than this is taken over by the next request.
+        var staleBefore = now - TimeSpan.FromSeconds(Math.Max(1, _options.Value.ExplainClaimStaleSeconds));
         var claimed = await _db.ExamFiles
             .Where(f => f.Id == examFileId
                         && f.ProcessingStatus == ExamProcessingStatus.Success
@@ -85,17 +86,25 @@ public class ExamExplanationService : IExamExplanationService
                 .SetProperty(f => f.ExplanationStartedAt, now), cancellationToken);
         if (claimed == 0)
         {
-            // Re-read: a held (fresh) claim means a concurrent call; anything else is
-            // a state that changed between the load and the claim.
-            var inProgress = await _db.ExamFiles
+            // Re-read: a held (fresh) claim means a concurrent call; a stored result means
+            // that call just finished; anything else is a state that changed since the load.
+            var latest = await _db.ExamFiles
                 .AsNoTracking()
-                .Where(f => f.Id == examFileId)
-                .Select(f => f.ExplanationInProgress && f.ExplanationStartedAt >= staleBefore)
-                .SingleAsync(cancellationToken);
+                .Include(f => f.Explanation)
+                .SingleAsync(f => f.Id == examFileId, cancellationToken);
+            if (latest.Explanation is not null)
+            {
+                return Completed(latest, latest.Explanation);
+            }
+
+            var latestButton = ExamExplainViews.Button(latest);
+            var held = latest.ExplanationInProgress && latest.ExplanationStartedAt >= staleBefore;
             return new ExplainResult
             {
-                Outcome = inProgress ? ExplainOutcome.InProgress : ExplainOutcome.NotAvailable,
-                Response = null
+                Outcome = held ? ExplainOutcome.InProgress : ExplainOutcome.NotAvailable,
+                Response = null,
+                NotAvailableReasonCode = latestButton.ReasonCode,
+                NotAvailableMessage = latestButton.Message
             };
         }
 
@@ -105,8 +114,9 @@ public class ExamExplanationService : IExamExplanationService
         }
         catch
         {
-            // The claim must not outlive this request, whatever went wrong.
-            await ReleaseClaimAsync(examFileId, cancellationToken);
+            // The claim must not outlive this request, whatever went wrong (also when the
+            // app dropped the connection, so the release ignores the request token).
+            await ReleaseClaimAsync(examFileId, CancellationToken.None);
             throw;
         }
     }
@@ -118,23 +128,29 @@ public class ExamExplanationService : IExamExplanationService
         var requestId = Guid.NewGuid();
         var request = await BuildRequestAsync(file, requestId, cancellationToken);
 
+        // The explain call may take at most ExplainTimeoutSeconds; a timeout is a technical failure.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, _options.Value.ExplainTimeoutSeconds)));
+
         string rawJson;
         AiExplainResponse response;
         try
         {
-            (response, rawJson) = await _client.ExplainAsync(request, cancellationToken);
+            (response, rawJson) = await _client.ExplainAsync(request, timeout.Token);
         }
         catch (Exception ex) when (ex is AiClientException or HttpRequestException
-                                   || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+                                   || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            var code = ex is AiClientException ai ? ai.Code : "NETWORK_ERROR";
+            var code = ex is AiClientException ai
+                ? ai.Code
+                : (ex is OperationCanceledException) ? "TIMEOUT" : "NETWORK_ERROR";
             return await TechnicalFailureAsync(file, examFileId, code, cancellationToken);
         }
 
         var status = response.Status?.ToLowerInvariant();
         if (status == "insufficient_data")
         {
-            await PersistInsufficientDataAsync(file, examFileId, requestId, rawJson, now, cancellationToken);
+            await PersistInsufficientDataAsync(file, examFileId, requestId, response, rawJson, now, cancellationToken);
             return Completed(file);
         }
 
@@ -151,9 +167,12 @@ public class ExamExplanationService : IExamExplanationService
     }
 
     // The button/explanation body of the stored or freshly persisted state.
-    private ExplainResult Completed(Models.Entities.ExamFile file)
+    private ExplainResult Completed(Models.Entities.ExamFile file) =>
+        Completed(file, _db.Entry(file).Reference(f => f.Explanation).CurrentValue);
+
+    private static ExplainResult Completed(
+        Models.Entities.ExamFile file, Models.Entities.ExamExplanation? explanation)
     {
-        var explanation = _db.Entry(file).Reference(f => f.Explanation).CurrentValue;
         return new ExplainResult
         {
             Outcome = ExplainOutcome.Completed,
@@ -172,7 +191,7 @@ public class ExamExplanationService : IExamExplanationService
         var request = new AiExplainRequest
         {
             RequestId = requestId,
-            Language = Language,
+            Language = _options.Value.ExplanationLanguage,
             ReportType = file.Submission.ReportType == ExamReportType.Radiology
                 ? "radiology"
                 : "laboratory"
@@ -210,14 +229,16 @@ public class ExamExplanationService : IExamExplanationService
                 Value = o.ValueNumeric ?? (object?)o.ValueText,
                 Unit = o.UnitOriginal,
                 RefRangeText = o.RefRangeText,
-                Flag = o.Flag.ToString()
+                // The contract spells flags in lowercase: low | normal | high | undetermined.
+                Flag = o.Flag.ToString().ToLowerInvariant()
             })
             .ToList();
         return request;
     }
 
-    // Every sent observation must come back exactly once with non-empty text; a
-    // mismatching or malformed reply is not stored.
+    // Every returned item must be one that was sent, once, with non-empty text. The AI
+    // may explain fewer observations than were sent; a lab reply with no item at all, an
+    // unknown id or a malformed item is not stored.
     private static bool TryMapItems(
         AiExplainResponse response, AiExplainRequest request,
         out List<ExplanationItemView>? items, out string? reason)
@@ -258,10 +279,15 @@ public class ExamExplanationService : IExamExplanationService
     .Select(o => int.Parse(o.ObservationId,
         System.Globalization.CultureInfo.InvariantCulture))
     .ToHashSet();
-        var returned = mapped.Select(m => m.ObservationId).ToHashSet();
-        if (!expected.SetEquals(returned))
+        if (mapped.Any(m => !expected.Contains(m.ObservationId)))
         {
-            reason = "observation_id_mismatch";
+            reason = "unknown_observation_id";
+            return false;
+        }
+
+        if (expected.Count > 0 && mapped.Count == 0)
+        {
+            reason = "no_explanations";
             return false;
         }
 
@@ -280,7 +306,7 @@ public class ExamExplanationService : IExamExplanationService
         {
             ExamFileId = examFileId,
             AiRequestId = requestId,
-            Language = Language,
+            Language = _options.Value.ExplanationLanguage,
             Status = ExamExplanationStatus.Generated,
             ExplanationsJson = JsonSerializer.Serialize(items,
                 new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
@@ -308,7 +334,7 @@ public class ExamExplanationService : IExamExplanationService
 
     private async Task PersistInsufficientDataAsync(
         Models.Entities.ExamFile file, int examFileId, Guid requestId,
-        string rawJson, DateTime now, CancellationToken cancellationToken)
+        AiExplainResponse response, string rawJson, DateTime now, CancellationToken cancellationToken)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -318,12 +344,14 @@ public class ExamExplanationService : IExamExplanationService
         {
             ExamFileId = examFileId,
             AiRequestId = requestId,
-            Language = Language,
+            Language = _options.Value.ExplanationLanguage,
             Status = ExamExplanationStatus.InsufficientData,
             ExplanationsJson = null,
             OverallSummary = null,
             Disclaimer = null,
-            ContractVersion = "unknown",
+            ContractVersion = response.ContractVersion ?? "unknown",
+            ModelVersion = response.ModelVersion,
+            PromptVersion = response.PromptVersion,
             AiResponseJson = rawJson,
             RespondedAt = now,
             GeneratedAt = null
@@ -346,7 +374,7 @@ public class ExamExplanationService : IExamExplanationService
         Models.Entities.ExamFile file, int examFileId, string code,
         CancellationToken cancellationToken, string? detail = null)
     {
-        await ReleaseClaimAsync(examFileId, cancellationToken);
+        await ReleaseClaimAsync(examFileId, CancellationToken.None);
 
         _audit.Add(
             AuditAction.ExamExplanationFailed,
