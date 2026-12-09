@@ -875,6 +875,11 @@ namespace Sejily.API.Migrations
                     b.Property<int>("SubmissionId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TransientRetryCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime?>("VerificationDecidedAt")
                         .HasColumnType("datetime2");
 

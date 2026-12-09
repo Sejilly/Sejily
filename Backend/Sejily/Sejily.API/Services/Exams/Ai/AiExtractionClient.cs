@@ -176,6 +176,7 @@ public class AiExtractionClient : IAiExtractionClient
             code ?? $"HTTP_{(int)response.StatusCode}",
             message ?? "The AI service returned an error without a body.",
             retryable,
-            (int)response.StatusCode);
+            (int)response.StatusCode,
+            response.Headers.RetryAfter?.Delta);
     }
 }
