@@ -13,8 +13,7 @@ public sealed class ExamVerificationService(
     IGuardianshipService guardianship,
     IClock clock,
     IExamAuditWriter audit,
-    Sejily.API.Services.Notifications.IExamNotificationService notifications,
-    IExamFileProcessingTrigger processingTrigger)
+    Sejily.API.Services.Notifications.IExamNotificationService notifications)
 {
     public Task AcceptAsync(AcceptExamFile command, CancellationToken ct = default) =>
         ExecuteAsync(command.FileId, command.Actor, (file, actor, now) => file.Verify(actor, now), ct);
@@ -40,7 +39,6 @@ public sealed class ExamVerificationService(
     private async Task ExecuteAsync(int fileId, ExamVerificationActingContext context,
         Action<ExamFile, ExamVerificationActor, DateTimeOffset> transition, CancellationToken ct)
     {
-        bool verified;
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             try
@@ -49,7 +47,6 @@ public sealed class ExamVerificationService(
                 var actor = await ResolveActorAsync(context, file.Submission.PatientId, ct);
                 transition(file, actor, clock.UtcNow);
                 var events = file.DequeueVerificationDomainEvents();
-                verified = events.OfType<ExamFileVerified>().Any();
                 await PublishEventsAsync(file, events, ct);
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
@@ -59,9 +56,7 @@ public sealed class ExamVerificationService(
             catch { await transaction.RollbackAsync(ct); throw; }
         }
 
-        // Side effect only after the DB decision has committed. The default is intentionally a no-op.
-        if (verified)
-            await processingTrigger.OnFileVerifiedAsync(fileId, ct);
+        // OCR scheduling belongs to ExamProcessingWorker, which scans committed Verified files.
     }
 
     private Task<ExamFile?> LoadFileAsync(int fileId, CancellationToken ct) => db.ExamFiles

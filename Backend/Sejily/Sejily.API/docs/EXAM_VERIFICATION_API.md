@@ -15,6 +15,7 @@ Example submission response:
 ```json
 {
   "submissionId": 42,
+  "doctorName": "د. أحمد محمد",
   "centerName": "مركز النور",
   "type": "Laboratory",
   "sentAt": "2026-12-07T08:00:00Z",

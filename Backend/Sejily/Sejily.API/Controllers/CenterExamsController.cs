@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Sejily.API.Application.ExamVerification;
 using Sejily.API.Data;
 using Sejily.API.DTOs.CenterExams;
 using Sejily.API.Models.Entities;
@@ -24,14 +25,18 @@ public class CenterExamsController : ControllerBase
     private readonly IExamFileStorageService _fileStorage;
     private readonly IConfiguration _configuration;
 
+    private readonly IExamSubmissionConfirmationHandler _confirmationHandler;
+
     public CenterExamsController(
         SejilyDbContext context,
         IExamFileStorageService fileStorage,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IExamSubmissionConfirmationHandler confirmationHandler)
     {
         _context = context;
         _fileStorage = fileStorage;
         _configuration = configuration;
+        _confirmationHandler = confirmationHandler;
     }
 
 
@@ -495,8 +500,11 @@ public class CenterExamsController : ControllerBase
             access.ClosedByUserId = doctorId;
         }
        */
-        // Submission update and access closing are saved
-        // together in the same database operation.
+        // Queue the F7.4 notification intent before saving. The submission transition and outbox
+        // rows are committed atomically; a dispatcher delivers the notification after commit.
+        await _confirmationHandler.HandleAsync(submission.Id, cancellationToken);
+
+        // Submission update, notification intents, and any future access closing are saved together.
         await _context.SaveChangesAsync(cancellationToken);
 
         return Ok(new

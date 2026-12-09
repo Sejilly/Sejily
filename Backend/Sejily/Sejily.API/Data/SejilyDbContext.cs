@@ -44,6 +44,8 @@ public class SejilyDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
     public DbSet<AccessNotificationOutbox> AccessNotificationOutbox { get; set; }
 
+    public DbSet<ExamNotificationOutbox> ExamNotificationOutbox { get; set; }
+
     public DbSet<DeviceToken> DeviceTokens { get; set; }
 
     public DbSet<AuditLog> AuditLogs { get; set; }

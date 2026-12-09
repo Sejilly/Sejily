@@ -33,12 +33,17 @@ public sealed class ExamVerificationQueries(SejilyDbContext db, IClock clock) : 
 
     public async Task<ExamVerificationSubmissionResponse?> GetSubmissionAsync(int submissionId, int patientId, CancellationToken ct = default)
     {
-        var submission = await db.ExamSubmissions.Include(s => s.Workplace).Include(s => s.Files)
+        var submission = await db.ExamSubmissions
+            .Include(s => s.Workplace)
+            .Include(s => s.Doctor)
+                .ThenInclude(d => d.User)
+            .Include(s => s.Files)
             .SingleOrDefaultAsync(s => s.Id == submissionId && s.PatientId == patientId, ct);
         if (submission is null || submission.SubmittedAt is null) return null;
         var now = clock.UtcNow.UtcDateTime;
         var incoming = ToIncoming(submission, now);
-        return new ExamVerificationSubmissionResponse(incoming.SubmissionId, incoming.CenterName, incoming.Type, incoming.SentAt,
+        return new ExamVerificationSubmissionResponse(incoming.SubmissionId, submission.Doctor.User.FullName,
+            incoming.CenterName, incoming.Type, incoming.SentAt,
             incoming.VerificationDeadlineUtc, incoming.VerificationExpired,
             submission.Files.Select(f => f.LinkedOrderId).FirstOrDefault(x => x is not null), incoming.Files);
     }

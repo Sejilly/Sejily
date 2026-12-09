@@ -201,10 +201,8 @@ public class Program
         // The patient's "explain this result" workflow (F7 Spec 6.2)
         builder.Services.AddScoped<Sejily.API.Services.Exams.IExamExplanationService,
             Sejily.API.Services.Exams.ExamExplanationService>();
-        // F7.4-F7.6: patient verification API. The OCR hook is deliberately a no-op until its owner
-        // supplies an implementation; the existing OCR worker continues to scan verified files.
-        builder.Services.AddScoped<Sejily.API.Application.ExamVerification.IExamFileProcessingTrigger,
-            Sejily.API.Application.ExamVerification.NoOpExamFileProcessingTrigger>();
+        // F7.4-F7.6: patient verification API. OCR scheduling remains owned by ExamProcessingWorker,
+        // which scans committed Verified files.
         builder.Services.AddScoped<Sejily.API.Application.ExamVerification.ExamVerificationService>();
         builder.Services.AddScoped<Sejily.API.Application.ExamVerification.IExamVerificationQueries,
             Sejily.API.Application.ExamVerification.ExamVerificationQueries>();
@@ -229,6 +227,7 @@ public class Program
         });
         builder.Services.AddHostedService<Sejily.API.Services.Exams.ExamProcessingWorker>();
         builder.Services.AddHostedService<Sejily.API.Application.ExamVerification.ExamVerificationExpiryWorker>();
+        builder.Services.AddHostedService<Sejily.API.Application.ExamVerification.ExamNotificationOutboxDispatcher>();
         // Push queue (one shared Channel) and the background worker that sends the pushes
         builder.Services.AddSingleton<Channel<Sejily.API.Services.Notifications.PushJob>>(
             Channel.CreateUnbounded<Sejily.API.Services.Notifications.PushJob>());

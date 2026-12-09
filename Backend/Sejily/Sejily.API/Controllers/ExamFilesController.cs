@@ -75,7 +75,9 @@ public sealed class ExamFilesController(
     public async Task<ActionResult<FileContentResult>> Pdf(int fileId, CancellationToken ct)
     {
         var patientId = ActivePatientId();
-        var file = await db.ExamFiles.Include(f => f.Submission)
+        var file = await db.ExamFiles
+            .Include(f => f.Submission)
+                .ThenInclude(s => s.Workplace)
             .SingleOrDefaultAsync(f => f.Id == fileId && f.Submission.PatientId == patientId, ct);
         if (file is null || file.GetEffectiveVerificationStatus(clock.UtcNow) != ExamVerificationStatus.Verified)
             return NotFound();
@@ -85,7 +87,11 @@ public sealed class ExamFilesController(
             audit.Add(AuditAction.ExamFilePdfDownloaded, file.Id, patientId, file.Submission.WorkplaceId,
                 User.GetLoggedInUserId(), new { actorIsGuardian = User.IsActingAsDependent() });
             await db.SaveChangesAsync(ct);
-            return File(bytes, "application/pdf", "exam.pdf");
+            var downloadName = ExamFileNameBuilder.Build(
+                file.ExamName,
+                file.ProcedureDate,
+                file.Submission.Workplace.Name);
+            return File(bytes, "application/pdf", downloadName);
         }
         catch (IOException) { return NotFound(); }
         catch (UnauthorizedAccessException) { return NotFound(); }

@@ -209,7 +209,7 @@ namespace Sejily.API.Migrations
                         {
                             t.HasCheckConstraint("CK_Accesses_Expiry_After_Start", "ExpiresAt IS NULL OR ExpiresAt > StartAt");
 
-                            t.HasCheckConstraint("CK_Accesses_Permanent_Expiry", "(ValidityType = 'Permanent' AND ExpiresAt IS NULL)\r\nOR\r\n(ValidityType <> 'Permanent' AND ExpiresAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Accesses_Permanent_Expiry", "(ValidityType = 'Permanent' AND ExpiresAt IS NULL)\nOR\n(ValidityType <> 'Permanent' AND ExpiresAt IS NOT NULL)");
                         });
                 });
 
@@ -327,7 +327,7 @@ namespace Sejily.API.Migrations
 
                     b.ToTable("AccessRequests", null, t =>
                         {
-                            t.HasCheckConstraint("CK_AccessRequests_Decision_DecidedAt", "(Decision IS NULL AND DecidedAt IS NULL)\r\nOR\r\n(Decision IS NOT NULL AND DecidedAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_AccessRequests_Decision_DecidedAt", "(Decision IS NULL AND DecidedAt IS NULL)\nOR\n(Decision IS NOT NULL AND DecidedAt IS NOT NULL)");
                         });
                 });
 
@@ -688,7 +688,7 @@ namespace Sejily.API.Migrations
 
                     b.ToTable("EmergencyReviews", null, t =>
                         {
-                            t.HasCheckConstraint("CK_EmergencyReviews_Response_RespondedAt", "(PatientResponse IS NULL AND RespondedAt IS NULL)\r\nOR\r\n(PatientResponse IS NOT NULL AND RespondedAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_EmergencyReviews_Response_RespondedAt", "(PatientResponse IS NULL AND RespondedAt IS NULL)\nOR\n(PatientResponse IS NOT NULL AND RespondedAt IS NOT NULL)");
                         });
                 });
 
@@ -900,6 +900,56 @@ namespace Sejily.API.Migrations
                     b.HasIndex("VerificationStatus", "SentAt");
 
                     b.ToTable("ExamFiles");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamNotificationOutbox", b =>
+                {
+                    b.Property<Guid>("OutboxId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ExamFileId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RecipientUserId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("SubjectPatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SubmissionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("OutboxId");
+
+                    b.HasIndex("ExamFileId");
+
+                    b.HasIndex("RecipientUserId");
+
+                    b.HasIndex("SubjectPatientId");
+
+                    b.HasIndex("SubmissionId");
+
+                    b.HasIndex("ProcessedAt", "OccurredAt");
+
+                    b.ToTable("ExamNotificationOutbox", (string)null);
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.ExamSubmission", b =>
@@ -2070,6 +2120,39 @@ namespace Sejily.API.Migrations
                         .HasForeignKey("SubmissionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Submission");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamNotificationOutbox", b =>
+                {
+                    b.HasOne("Sejily.API.Models.Entities.ExamFile", "ExamFile")
+                        .WithMany()
+                        .HasForeignKey("ExamFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Sejily.API.Models.Entities.User", "RecipientUser")
+                        .WithMany()
+                        .HasForeignKey("RecipientUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sejily.API.Models.Entities.Patient", "SubjectPatient")
+                        .WithMany()
+                        .HasForeignKey("SubjectPatientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Sejily.API.Models.Entities.ExamSubmission", "Submission")
+                        .WithMany()
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExamFile");
+
+                    b.Navigation("RecipientUser");
+
+                    b.Navigation("SubjectPatient");
 
                     b.Navigation("Submission");
                 });
