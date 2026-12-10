@@ -1,8 +1,10 @@
-"""Read a PDF: use the text layer when it exists, flag pages that need OCR."""
+"""Read PDF text layers and identify pages that need the OCR provider."""
+import io
 import logging
 from dataclasses import dataclass, field
 
-import pymupdf  # PyMuPDF
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 logger = logging.getLogger(__name__)
 
@@ -17,40 +19,49 @@ class TooManyPages(Exception):
 
 @dataclass
 class PdfText:
-    """Result of reading a PDF."""
-
     pages: int
     raw_text: str
-    extraction_method: str  # "text_layer" | "ocr"
-    scanned_pages: list[int] = field(default_factory=list)  # 0-based
+    extraction_method: str
+    scanned_pages: list[int] = field(default_factory=list)
+    page_texts: list[str] = field(default_factory=list)
+
+
+def _page_has_image(page) -> bool:
+    """Check image XObjects so blank pages are not mistaken for scanned reports."""
+    try:
+        resources = page.get("/Resources")
+        if resources is None:
+            return False
+        xobjects = resources.get("/XObject")
+        if xobjects is None:
+            return False
+        return any(obj.get_object().get("/Subtype") == "/Image" for obj in xobjects.values())
+    except Exception:
+        return False
 
 
 def read_pdf(data: bytes, *, max_pages: int = 20, min_text_chars: int = 30) -> PdfText:
-    """Extract text page by page.
-
-    A page with fewer than `min_text_chars` characters is treated as scanned
-    (an image) and must go through OCR. If ANY page is scanned, the whole
-    document is marked "ocr" (the safer, lower-confidence label).
-    """
+    """Read pages without writing the uploaded medical document to disk."""
     try:
-        doc = pymupdf.open(stream=data, filetype="pdf")
-    except Exception as exc:  # PyMuPDF raises several exception types
-        raise InvalidPdf("cannot open PDF") from exc
-
-    with doc:
-        if doc.needs_pass:
-            raise InvalidPdf("PDF is password protected")
-        if doc.page_count > max_pages:
-            raise TooManyPages(f"{doc.page_count} pages, max {max_pages}")
-
-        texts: list[str] = []
-        scanned: list[int] = []
-        for index, page in enumerate(doc):
-            text = page.get_text("text").strip()
-            if len(text) < min_text_chars:
-                scanned.append(index)
-            texts.append(text)
-
-        method = "ocr" if scanned else "text_layer"
-        logger.info("pdf read: pages=%d method=%s scanned=%s", doc.page_count, method, scanned)
-        return PdfText(doc.page_count, "\n\n".join(texts), method, scanned)
+        reader = PdfReader(io.BytesIO(data), strict=True)
+        if reader.is_encrypted:
+            if not reader.decrypt(""):
+                raise InvalidPdf("PDF is password protected")
+        page_count = len(reader.pages)
+        if page_count > max_pages:
+            raise TooManyPages(f"{page_count} pages, max {max_pages}")
+        page_texts = [(page.extract_text() or "").strip() for page in reader.pages]
+    except (InvalidPdf, TooManyPages):
+        raise
+    except (PdfReadError, OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+        raise InvalidPdf("cannot read PDF") from exc
+    except Exception as exc:
+        # pypdf surfaces parser failures from several internal exception types.
+        raise InvalidPdf("cannot read PDF") from exc
+    scanned = [
+        i for i, (page, text) in enumerate(zip(reader.pages, page_texts))
+        if len(text) < min_text_chars and _page_has_image(page)
+    ]
+    method = "ocr" if scanned else "text_layer"
+    logger.info("pdf read: pages=%d method=%s scanned_pages=%d", page_count, method, len(scanned))
+    return PdfText(page_count, "\n\n".join(page_texts), method, scanned, page_texts)

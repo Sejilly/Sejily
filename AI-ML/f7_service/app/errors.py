@@ -43,5 +43,10 @@ async def validation_error_handler(_: Request, exc: RequestValidationError) -> J
     parts = [
         f"{'.'.join(str(p) for p in e['loc'] if p != 'body')}: {e['msg']}" for e in exc.errors()
     ]
+    body = exc.body
+    body_get = getattr(body, "get", None)
+    request_id = body_get("request_id") if callable(body_get) else None
+    if not isinstance(request_id, str):
+        request_id = None
     return JSONResponse(status_code=_HTTP_BAD_REQUEST,
-                        content=_body(ErrorCode.INVALID_REQUEST, "; ".join(parts), None, False))
+                        content=_body(ErrorCode.INVALID_REQUEST, "; ".join(parts), request_id, False))

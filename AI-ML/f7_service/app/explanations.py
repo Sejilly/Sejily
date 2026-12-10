@@ -1,97 +1,123 @@
-"""Mock patient-friendly explanations. Descriptive only: no diagnosis, no treatment."""
-from enum import Enum
+"""Gemini-backed patient explanation with Python-owned IDs and output checks."""
+import json
+import logging
+import re
+from pathlib import Path
 
 from app.config import Settings
-from app.errors import ApiError
+from app.extraction.schemas import ExplanationDraft
+from app.llm.client import LLMClient, LLMError
 from app.schemas import (
-    ErrorCode, ExplainObservation, ExplainRequest, ExplainResponse, ExplainStatus,
-    ExplanationItem, Flag, ReportType,
+    ExplainObservation, ExplainRequest, ExplainResponse, ExplainStatus, ExplanationItem,
+    ReportType,
 )
 
-
-class ExplainScenario(str, Enum):
-    success = "success"
-    insufficient_data = "insufficient_data"
-    technical_failure = "technical_failure"
-
-
-DISCLAIMER = {
-    "ar": "هذا الشرح للتوعية ولا يغني عن استشارة طبيبك",
-    "en": "This explanation is for awareness only and does not replace consulting your doctor.",
-}
+logger = logging.getLogger(__name__)
+PROMPT_PATH = Path(__file__).parent / "llm" / "prompts" / "explain_p-0.2.txt"
+DISCLAIMER = "هذا الشرح للتوعية ولا يغني عن استشارة طبيبك"
 INSUFFICIENT_MESSAGE = {
     "ar": "تعذر توليد الشرح لعدم كفاية البيانات، راجع ملف الـ PDF الأصلي.",
     "en": "Could not generate an explanation: not enough data. Please review the original PDF.",
 }
-_FLAG_PHRASE = {
-    "ar": {Flag.low: "أقل من المدى المرجعي المكتوب في التقرير.",
-           Flag.high: "أعلى من المدى المرجعي المكتوب في التقرير.",
-           Flag.normal: "ضمن المدى المرجعي المكتوب في التقرير.",
-           Flag.undetermined: "لا يوجد مدى مرجعي واضح في التقرير للمقارنة."},
-    "en": {Flag.low: "Below the reference range written in the report.",
-           Flag.high: "Above the reference range written in the report.",
-           Flag.normal: "Within the reference range written in the report.",
-           Flag.undetermined: "No clear reference range in the report to compare with."},
-}
-_SUMMARY = {
-    "ar": "التقرير فيه {n} نتيجة، منها {k} خارج المدى المرجعي المكتوب في التقرير. راجع طبيبك لتفسير النتائج.",
-    "en": "The report has {n} results, {k} of them outside the reference range written in the report. Please review them with your doctor.",
-}
-_RADIOLOGY = {
-    "ar": "ملخص مبسط لتقرير الأشعة: {text}",
-    "en": "Simple summary of the radiology report: {text}",
-}
-_TECH_FAILURE_MESSAGE = "Explanation service is temporarily unavailable"
-_HTTP_UNAVAILABLE = 503
+_UNSAFE = re.compile(
+    r"(?i)\b(diagnos\w*|treat\w*|medication\w*|prescri\w*|you have|caused by|take this)\b"
+    r"|تشخيص|علاج|دواء|تناول|خذ هذا|بسبب|ناتج عن|يجب عليك"
+)
 
 
-def _display_value(obs: ExplainObservation) -> str:
-    return f"{obs.value} {obs.unit or ''}".strip()
-
-
-def _radiology_text(payload: ExplainRequest) -> str | None:
-    if payload.radiology is None:
-        return None
-    return payload.radiology.impression or payload.radiology.findings
-
-
-def _has_usable_data(payload: ExplainRequest) -> bool:
+def _usable(payload: ExplainRequest) -> bool:
     if payload.report_type is ReportType.laboratory:
-        return bool(payload.observations)
-    return bool(_radiology_text(payload))
+        return bool(payload.observations) and all(
+            obs.name.strip() and str(obs.value).strip() for obs in payload.observations
+        )
+    if payload.radiology is None:
+        return False
+    return bool((payload.radiology.findings or "").strip()
+                or (payload.radiology.impression or "").strip())
+
+
+def has_usable_data(payload: ExplainRequest) -> bool:
+    """Public check so routes can avoid initializing/calling Gemini for empty input."""
+    return _usable(payload)
+
+
+def _unsafe(text: str) -> bool:
+    return bool(_UNSAFE.search(text))
+
+
+def _lab_input(payload: ExplainRequest) -> str:
+    return json.dumps({
+        "language": payload.language,
+        "report_type": payload.report_type.value,
+        "observations": [
+            obs.model_dump(exclude={"observation_id"}) for obs in payload.observations
+        ],
+    }, ensure_ascii=False)
+
+
+def _validate_lab_drafts(draft: ExplanationDraft,
+                         observations: list[ExplainObservation]) -> list[ExplanationItem]:
+    if len(draft.explanations) != len(observations):
+        raise LLMError("provider returned an incomplete explanation set")
+    items: list[ExplanationItem] = []
+    for obs, text in zip(observations, draft.explanations):
+        if not text.strip() or _unsafe(text):
+            raise LLMError("provider returned unsafe or empty explanation content")
+        if str(obs.value) not in text:
+            raise LLMError("provider changed or omitted an original result value")
+        if obs.unit and obs.unit not in text:
+            raise LLMError("provider changed or omitted an original result unit")
+        items.append(ExplanationItem(observation_id=obs.observation_id, text=text.strip()))
+    return items
 
 
 def build_explanation(
-    payload: ExplainRequest, scenario: ExplainScenario | None, settings: Settings
+    payload: ExplainRequest, settings: Settings, llm: LLMClient | None,
 ) -> ExplainResponse:
-    """Return the explanation, or raise ApiError(503) for a simulated technical failure."""
-    if scenario is ExplainScenario.technical_failure:
-        raise ApiError(_HTTP_UNAVAILABLE, ErrorCode.EXPLAIN_UNAVAILABLE,
-                       _TECH_FAILURE_MESSAGE, payload.request_id,
-                       headers={"Retry-After": "5"})
-
-    lang = payload.language
-    common = {"request_id": payload.request_id, "contract_version": settings.contract_version,
-              "model_version": settings.explainer_model_version,
-              "prompt_version": settings.prompt_version}
-
-    if scenario is ExplainScenario.insufficient_data or not _has_usable_data(payload):
+    common = {
+        "request_id": payload.request_id,
+        "contract_version": settings.contract_version,
+        "model_version": settings.explainer_model or settings.gemini_model,
+        "prompt_version": settings.prompt_version,
+    }
+    if not _usable(payload):
         return ExplainResponse(status=ExplainStatus.insufficient_data,
-                               message=INSUFFICIENT_MESSAGE[lang], **common)
+                               message=INSUFFICIENT_MESSAGE[payload.language], **common)
+    if llm is None:
+        raise LLMError("an LLM provider is required for usable explanation input")
 
-    if payload.report_type is ReportType.radiology:
-        return ExplainResponse(
-            status=ExplainStatus.ok, explanations=[],
-            overall_summary=_RADIOLOGY[lang].format(text=_radiology_text(payload)),
-            disclaimer=DISCLAIMER[lang], **common)
+    system = PROMPT_PATH.read_text(encoding="utf-8")
+    if payload.report_type is ReportType.laboratory:
+        try:
+            draft = llm.complete(system=system, user=_lab_input(payload), schema=ExplanationDraft)
+            items = _validate_lab_drafts(draft, payload.observations)
+        except LLMError:
+            raise
+        except Exception as exc:
+            logger.warning("explanation validation failed (%s)", type(exc).__name__)
+            raise LLMError("provider returned invalid explanation") from exc
+        if not draft.overall_summary.strip() or _unsafe(draft.overall_summary):
+            raise LLMError("provider returned unsafe or empty summary")
+        return ExplainResponse(status=ExplainStatus.ok, explanations=items,
+                               overall_summary=draft.overall_summary.strip(),
+                               disclaimer=DISCLAIMER, **common)
 
-    items = [
-        ExplanationItem(observation_id=o.observation_id,
-                        text=f"{o.name}: {_display_value(o)}. {_FLAG_PHRASE[lang][o.flag]}")
-        for o in payload.observations
-    ]
-    outside = sum(1 for o in payload.observations if o.flag in (Flag.low, Flag.high))
-    return ExplainResponse(
-        status=ExplainStatus.ok, explanations=items,
-        overall_summary=_SUMMARY[lang].format(n=len(items), k=outside),
-        disclaimer=DISCLAIMER[lang], **common)
+    radiology = payload.radiology
+    assert radiology is not None
+    user = json.dumps({
+        "language": payload.language,
+        "report_type": "radiology",
+        "radiology": radiology.model_dump(),
+    }, ensure_ascii=False)
+    try:
+        draft = llm.complete(system=system, user=user, schema=ExplanationDraft)
+    except LLMError:
+        raise
+    except Exception as exc:
+        logger.warning("explanation validation failed (%s)", type(exc).__name__)
+        raise LLMError("provider returned invalid explanation") from exc
+    if draft.explanations or not draft.overall_summary.strip() or _unsafe(draft.overall_summary):
+        raise LLMError("provider returned invalid radiology explanation")
+    return ExplainResponse(status=ExplainStatus.ok, explanations=[],
+                           overall_summary=draft.overall_summary.strip(),
+                           disclaimer=DISCLAIMER, **common)

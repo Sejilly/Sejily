@@ -5,7 +5,7 @@ Usage: python scripts/diagnose_pdf.py lab_1.pdf
 import sys
 from pathlib import Path
 
-import pymupdf
+from pypdf import PdfReader
 
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "data" / "local_samples"
 
@@ -14,16 +14,11 @@ def main(name: str) -> None:
     path = Path(name) if Path(name).exists() else SAMPLES_DIR / name
     if not path.exists():
         sys.exit(f"file not found: {name}")
-    with pymupdf.open(path) as doc:
-        print("producer/creator:", doc.metadata.get("producer"), "|", doc.metadata.get("creator"))
-        for i, page in enumerate(doc, start=1):
-            text = page.get_text("text").strip()
-            print(f"--- page {i} ---")
-            print("text chars    :", len(text))
-            print("text blocks   :", len(page.get_text("blocks")))
-            print("images        :", len(page.get_images(full=True)))
-            print("vector drawings:", len(page.get_drawings()))
-            print("fonts         :", [f[3] for f in page.get_fonts()])
+    reader = PdfReader(path, strict=True)
+    print("PDF metadata is not printed to avoid exposing embedded identifiers.")
+    for i, page in enumerate(reader.pages, start=1):
+        text = page.extract_text() or ""
+        print(f"page {i}: text_chars={len(text)}")
 
 
 if __name__ == "__main__":

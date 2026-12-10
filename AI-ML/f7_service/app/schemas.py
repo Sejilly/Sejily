@@ -102,7 +102,6 @@ class Observation(BaseModel):
     ref_low: float | None = None
     ref_high: float | None = None
     flag: Flag = Flag.undetermined
-    page: int = 1
     grounded: bool = True
 
 
@@ -168,8 +167,15 @@ class ExplainRequest(BaseModel):
 
     @model_validator(mode="after")
     def _check_payload(self) -> "ExplainRequest":
-        if self.report_type is ReportType.radiology and self.radiology is None:
-            raise ValueError("radiology is required for radiology reports")
+        if len({item.observation_id for item in self.observations}) != len(self.observations):
+            raise ValueError("observation_id values must be unique")
+        if self.report_type is ReportType.radiology:
+            if self.radiology is None:
+                raise ValueError("radiology is required for radiology reports")
+            if self.observations:
+                raise ValueError("radiology reports must not include observations")
+        elif self.radiology is not None:
+            raise ValueError("laboratory reports must not include radiology data")
         return self
 
 

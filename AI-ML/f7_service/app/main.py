@@ -3,6 +3,7 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 
 from app.config import get_settings
 from app.errors import ApiError, api_error_handler, validation_error_handler
@@ -14,14 +15,32 @@ def create_app() -> FastAPI:
     logging.basicConfig(level=settings.log_level,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     app = FastAPI(
-        title="Sejily F7 - Medical Document Intelligence (MOCK)",
+        title="Sejily F7 - Medical Document Intelligence",
         version=settings.contract_version,
-        description="Mock of the AI service. Same contract as the real one, synthetic data only.",
+        description="Feature 7 PDF extraction and patient-facing result explanation. Gemini Free Tier mode is restricted to synthetic/de-identified demo data.",
     )
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     for module in (health, documents, observations):
         app.include_router(module.router)
+
+    def contract_openapi() -> dict:
+        if app.openapi_schema is not None:
+            return app.openapi_schema
+        schema = get_openapi(title=app.title, version=app.version,
+                             description=app.description, routes=app.routes)
+        # FastAPI's default 422 is not emitted by this service: validation errors
+        # are normalized to the contract's 400 INVALID_REQUEST response.
+        for path_item in schema.get("paths", {}).values():
+            for operation in path_item.values():
+                if isinstance(operation, dict):
+                    operation.get("responses", {}).pop("422", None)
+        schema.get("components", {}).get("schemas", {}).pop("HTTPValidationError", None)
+        schema.get("components", {}).get("schemas", {}).pop("ValidationError", None)
+        app.openapi_schema = schema
+        return schema
+
+    app.openapi = contract_openapi
     return app
 
 

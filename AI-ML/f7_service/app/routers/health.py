@@ -9,5 +9,7 @@ router = APIRouter(tags=["health"])
 @router.get("/health", response_model=HealthResponse)
 def health(settings: Settings = Depends(get_settings)) -> HealthResponse:
     """Liveness check used by the backend / deployment."""
-    return HealthResponse(contract_version=settings.contract_version,
-                          model_version=settings.extractor_model_version)
+    return HealthResponse(
+        contract_version=settings.contract_version,
+        model_version=settings.extractor_model or settings.gemini_model,
+    )

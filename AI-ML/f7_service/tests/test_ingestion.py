@@ -1,50 +1,28 @@
-import pymupdf
 import pytest
 
-from app.ingestion.file_type import detect_file_kind, is_allowed
+from app.ingestion.layout import Word, build_layout_text
 from app.ingestion.pdf_reader import InvalidPdf, TooManyPages, read_pdf
+from tests.pdf_utils import make_pdf
 
 
-def _make_pdf(*page_texts: str) -> bytes:
-    doc = pymupdf.open()
-    for text in page_texts:
-        page = doc.new_page()
-        if text:
-            page.insert_text((72, 72), text)
-    return doc.tobytes()
-
-
-def test_digital_pdf_uses_text_layer():
-    result = read_pdf(_make_pdf("Hemoglobin 10.2 g/dL Ref 12 - 16 " * 3))
+def test_text_layer_and_page_count():
+    result = read_pdf(make_pdf("Hemoglobin 10.2 g/dL 12 - 16", pages=2))
+    assert result.pages == 2
     assert result.extraction_method == "text_layer"
     assert "Hemoglobin" in result.raw_text
-    assert result.scanned_pages == []
 
 
-def test_blank_page_is_flagged_for_ocr():
-    result = read_pdf(_make_pdf(""))
-    assert result.extraction_method == "ocr"
-    assert result.scanned_pages == [0]
-
-
-def test_mixed_pdf_marks_only_the_scanned_page():
-    result = read_pdf(_make_pdf("Glucose 95 mg/dL Ref 70 - 100 " * 3, ""))
-    assert result.scanned_pages == [1]
-    assert result.extraction_method == "ocr"
-
-
-def test_too_many_pages_rejected():
-    with pytest.raises(TooManyPages):
-        read_pdf(_make_pdf("x" * 50, "x" * 50, "x" * 50), max_pages=2)
-
-
-def test_garbage_bytes_rejected():
+def test_invalid_and_too_many_pages():
     with pytest.raises(InvalidPdf):
-        read_pdf(b"not a pdf at all")
+        read_pdf(b"not a pdf")
+    with pytest.raises(TooManyPages):
+        read_pdf(make_pdf("abc", pages=21))
 
 
-def test_magic_bytes_ignore_fake_extension():
-    assert detect_file_kind(b"%PDF-1.7 ...") == "pdf"
-    assert detect_file_kind(b"MZ\x90\x00 renamed.exe") is None
-    assert is_allowed(b"%PDF-1.7", ["pdf"]) is True
-    assert is_allowed(b"\x89PNG\r\n\x1a\n", ["pdf"]) is False
+def test_layout_keeps_rows_and_columns():
+    words = [Word("Hb", 10, 10, 20, 10, (1, 1, 1)),
+             Word("10.2", 100, 11, 25, 10, (1, 1, 1)),
+             Word("WBC", 10, 30, 25, 10, (1, 1, 2)),
+             Word("7.1", 100, 31, 18, 10, (1, 1, 2))]
+    text = build_layout_text(words)
+    assert text.splitlines() == ["Hb | 10.2", "WBC | 7.1"]

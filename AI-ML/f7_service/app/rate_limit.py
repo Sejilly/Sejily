@@ -1,4 +1,4 @@
-"""In-memory mock rate limiter. Identity is the service API key, never logged."""
+"""Process-local explanation rate limiter. Identity is hashed and never logged."""
 import hashlib
 import math
 import threading

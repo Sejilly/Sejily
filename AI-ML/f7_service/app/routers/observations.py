@@ -1,13 +1,15 @@
-"""POST /v1/observations/explain: patient-friendly explanation (on-demand button)."""
+"""POST /v1/observations/explain: on-demand patient explanation."""
 import logging
 
 from fastapi import APIRouter, Depends, Header
 
 from app.config import Settings, get_settings
 from app.errors import ApiError
-from app.explanations import ExplainScenario, build_explanation
-from app.schemas import ErrorCode, ErrorResponse, ExplainRequest, ExplainResponse
+from app.explanations import build_explanation, has_usable_data
+from app.llm.client import LLMError, LLMQuotaError
+from app.llm.factory import get_llm_client
 from app.rate_limit import ExplanationRateLimiter, get_explanation_rate_limiter
+from app.schemas import ErrorCode, ErrorResponse, ExplainRequest, ExplainResponse
 from app.security import verify_api_key
 
 logger = logging.getLogger(__name__)
@@ -17,22 +19,41 @@ router = APIRouter(prefix="/v1/observations", tags=["observations"], dependencie
 @router.post(
     "/explain", response_model=ExplainResponse,
     responses={400: {"model": ErrorResponse}, 401: {"model": ErrorResponse},
-               503: {"model": ErrorResponse,
-                     "description": "EXPLAIN_UNAVAILABLE: technical failure, button stays enabled, retry allowed."},
-               429: {"model": ErrorResponse, "description": "BUSY: explanation rate limit exceeded."}},
+               429: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
 )
 def explain_observations(
     payload: ExplainRequest,
-    x_mock_scenario: ExplainScenario | None = Header(
-        default=None, description="MOCK ONLY: success | insufficient_data | technical_failure"),
     x_api_key: str | None = Header(default=None),
     settings: Settings = Depends(get_settings),
     limiter: ExplanationRateLimiter = Depends(get_explanation_rate_limiter),
 ) -> ExplainResponse:
-    """status=insufficient_data (HTTP 200) is final: lock the button and save the state."""
     retry_after = limiter.retry_after(x_api_key, settings.explanation_requests_per_minute)
     if retry_after is not None:
         raise ApiError(429, ErrorCode.BUSY, "Explanation rate limit exceeded",
                        payload.request_id, headers={"Retry-After": str(retry_after)})
-    logger.info("explain request_id=%s type=%s", payload.request_id, payload.report_type.value)
-    return build_explanation(payload, x_mock_scenario, settings)
+    logger.info("explanation requested request_id=%s type=%s",
+                payload.request_id, payload.report_type.value)
+    if not has_usable_data(payload):
+        return build_explanation(payload, settings, None)
+    try:
+        llm = get_llm_client(settings)
+    except LLMError as exc:
+        raise ApiError(503, ErrorCode.EXPLAIN_UNAVAILABLE,
+                       "Explanation service is temporarily unavailable", payload.request_id,
+                       headers={"Retry-After": "5"}) from exc
+    try:
+        return build_explanation(payload, settings, llm)
+    except LLMQuotaError as exc:
+        raise ApiError(503, ErrorCode.EXPLAIN_UNAVAILABLE,
+                       "Explanation provider quota is temporarily exhausted", payload.request_id,
+                       headers={"Retry-After": "5"}) from exc
+    except LLMError as exc:
+        logger.warning("explanation failed request_id=%s error=%s",
+                       payload.request_id, type(exc).__name__)
+        raise ApiError(503, ErrorCode.EXPLAIN_UNAVAILABLE,
+                       "Explanation service is temporarily unavailable", payload.request_id,
+                       headers={"Retry-After": "5"}) from exc
+    finally:
+        close = getattr(llm, "close", None)
+        if close:
+            close()

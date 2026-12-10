@@ -1,13 +1,15 @@
 """Internal models for the lab extraction stage (contract-shaped output)."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 Flag = Literal["low", "normal", "high", "undetermined"]
 
 
 class RawObservation(BaseModel):
     """One row exactly as the LLM returns it."""
+
+    model_config = ConfigDict(extra="forbid")
 
     name_original: str
     value_raw: str
@@ -18,9 +20,33 @@ class RawObservation(BaseModel):
 class LabLLMOutput(BaseModel):
     """Whole LLM reply for a lab report."""
 
+    model_config = ConfigDict(extra="forbid")
+
     report_date: str | None = None
     facility_name: str | None = None
     observations: list[RawObservation] = Field(default_factory=list)
+
+
+class RadiologyLLMOutput(BaseModel):
+    """Only report-grounded radiology text, before API model construction."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    report_date: str | None = None
+    facility_name: str | None = None
+    modality: str | None = None
+    body_part: str | None = None
+    findings: str | None = None
+    impression: str | None = None
+
+
+class ExplanationDraft(BaseModel):
+    """Model returns ordered text only; Python supplies all observation IDs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    explanations: list[str]
+    overall_summary: str
 
 
 class Observation(BaseModel):

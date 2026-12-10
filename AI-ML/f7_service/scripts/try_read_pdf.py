@@ -15,8 +15,8 @@ def main(path: str) -> None:
     print("pages      :", result.pages)
     print("method     :", result.extraction_method)
     print("scanned pgs:", result.scanned_pages)
-    print("--- first 600 chars of raw_text ---")
-    print(result.raw_text[:600])
+    print("text chars :", len(result.raw_text))
+    print("Raw text is intentionally not printed. Use synthetic documents only.")
 
 
 if __name__ == "__main__":

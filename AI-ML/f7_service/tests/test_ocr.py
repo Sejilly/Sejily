@@ -1,23 +1,28 @@
-import shutil
-
-import numpy as np
-import pymupdf
+from PIL import Image
 import pytest
 
-from app.ingestion.ocr import ocr_pdf, preprocess
+from app.ingestion.ocr import OcrUnavailable, TesseractOcrProvider
 
 
-def test_preprocess_binarize_keeps_shape_and_only_black_white():
-    gray = np.random.default_rng(0).integers(0, 256, (50, 80)).astype(np.uint8)
-    out = preprocess(gray, binarize=True)
-    assert out.shape == gray.shape
-    assert set(np.unique(out)) <= {0, 255}
+def test_ocr_uses_word_data_and_keeps_rows(monkeypatch):
+    data = {
+        "text": ["Hemoglobin", "10.2", "WBC", "7.1"],
+        "conf": ["95", "92", "90", "91"],
+        "left": [10, 180, 10, 180], "top": [10, 11, 40, 41],
+        "width": [90, 25, 30, 18], "height": [12, 12, 12, 12],
+        "block_num": [1, 1, 1, 1], "par_num": [1, 1, 1, 1],
+        "line_num": [1, 1, 2, 2],
+    }
+    called = []
+    monkeypatch.setattr("app.ingestion.ocr.pytesseract.image_to_data",
+                        lambda *args, **kwargs: called.append(kwargs) or data)
+    result = TesseractOcrProvider(languages="eng")._ocr_image(Image.new("RGB", (300, 100)))
+    assert called and "image_to_data" in TesseractOcrProvider._ocr_image.__code__.co_names
+    assert result.text.splitlines() == ["Hemoglobin | 10.2", "WBC | 7.1"]
+    assert result.word_count == 4 and 0 < result.mean_confidence <= 1
 
 
-@pytest.mark.skipif(shutil.which("tesseract") is None, reason="tesseract not on PATH")
-def test_ocr_reads_english_text_from_rendered_page():
-    doc = pymupdf.open()
-    doc.new_page().insert_text((72, 100), "Hemoglobin 10.2 g/dL", fontsize=20)
-    result = ocr_pdf(doc.tobytes(), [0], langs="eng", dpi=200)
-    assert "Hemoglobin" in result.text
-    assert 0.0 <= result.mean_confidence <= 1.0
+def test_missing_tesseract_language_fails_explicitly(monkeypatch):
+    monkeypatch.setattr("app.ingestion.ocr.pytesseract.get_languages", lambda config="": ["eng"])
+    with pytest.raises(OcrUnavailable, match="ara"):
+        TesseractOcrProvider(languages="ara+eng")._check_install()

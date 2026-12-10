@@ -6,7 +6,7 @@ Output: data/local_samples/_pages/<name>_p1.png, _p2.png ...
 import sys
 from pathlib import Path
 
-import pymupdf
+from pdf2image import convert_from_path
 
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "data" / "local_samples"
 OUT_DIR = SAMPLES_DIR / "_pages"
@@ -18,11 +18,10 @@ def main(name: str) -> None:
     if not path.exists():
         sys.exit(f"file not found: {name}")
     OUT_DIR.mkdir(exist_ok=True)
-    with pymupdf.open(path) as doc:
-        for index, page in enumerate(doc, start=1):
-            out = OUT_DIR / f"{path.stem}_p{index}.png"
-            page.get_pixmap(dpi=DPI).save(out)
-            print("saved", out)
+    for index, image in enumerate(convert_from_path(path, dpi=DPI), start=1):
+        out = OUT_DIR / f"{path.stem}_p{index}.png"
+        image.save(out, "PNG")
+        print("saved", out)
 
 
 if __name__ == "__main__":

@@ -1,25 +1,27 @@
-"""In-memory job store (mock only). The real service will also be stateless: no DB."""
+"""Process-local job store for the current stateless MVP; no database is used."""
 import threading
-import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
+from datetime import date
 from functools import lru_cache
 
 from app.schemas import ReportType
+from app.schemas import ExtractResult
 
 
 @dataclass(frozen=True)
 class Job:
     job_id: str
     request_id: str
-    scenario: str
     report_type_hint: ReportType
     body_part_hint: str | None
-    created_at: float = field(default_factory=time.monotonic)
+    exam_name_hint: str | None
+    procedure_date_hint: date | None
+    result: ExtractResult | None = None
 
 
 class JobStore:
-    """Thread-safe dict. The same request_id always maps to the same job (idempotent)."""
+    """Thread-safe process-local store. Same request_id reuses the existing job."""
 
     def __init__(self) -> None:
         self._jobs: dict[str, Job] = {}
@@ -27,25 +29,32 @@ class JobStore:
         self._lock = threading.Lock()
 
     def create(
-        self, request_id: str, scenario: str, report_type_hint: ReportType,
-        body_part_hint: str | None, max_active: int = 2, active_seconds: float = 4.0,
-    ) -> Job | None:
+        self, request_id: str, report_type_hint: ReportType,
+        body_part_hint: str | None, exam_name_hint: str | None = None,
+        procedure_date_hint: date | None = None, max_active: int = 2,
+    ) -> tuple[Job | None, bool]:
         with self._lock:
             existing = self._by_request.get(request_id)
             if existing:
-                return self._jobs[existing]
-            now = time.monotonic()
-            active = sum(now - job.created_at < active_seconds for job in self._jobs.values())
+                return self._jobs[existing], False
+            active = sum(job.result is None for job in self._jobs.values())
             if active >= max_active:
-                return None
-            job = Job(uuid.uuid4().hex, request_id, scenario, report_type_hint, body_part_hint)
+                return None, False
+            job = Job(uuid.uuid4().hex, request_id, report_type_hint, body_part_hint,
+                      exam_name_hint, procedure_date_hint)
             self._jobs[job.job_id] = job
             self._by_request[request_id] = job.job_id
-            return job
+            return job, True
 
     def get(self, job_id: str) -> Job | None:
         with self._lock:
             return self._jobs.get(job_id)
+
+    def finish(self, job_id: str, result: ExtractResult) -> None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is not None:
+                self._jobs[job_id] = replace(job, result=result)
 
 
 @lru_cache
