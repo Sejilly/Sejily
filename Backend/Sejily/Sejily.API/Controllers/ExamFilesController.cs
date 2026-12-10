@@ -72,7 +72,7 @@ public sealed class ExamFilesController(
     }
 
     [HttpGet("files/{fileId:int}/pdf")]
-    public async Task<ActionResult<FileContentResult>> Pdf(int fileId, CancellationToken ct)
+    public async Task<IActionResult> Pdf(int fileId, CancellationToken ct)
     {
         var patientId = ActivePatientId();
         var file = await db.ExamFiles
