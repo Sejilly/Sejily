@@ -95,7 +95,7 @@ class Notificationcubit extends Cubit<NotificationsState>{
 Future<void> readcount()async{
   try{
        final res = await server.get('/api/notifications/unread-count');
-      final c = res.data['count'] as int;
+      final c = res.data['count']  ;
       if(c==unreadcount)return;
       final increase=c>unreadcount;
        unreadcount=c;
@@ -105,6 +105,7 @@ Future<void> readcount()async{
        
   }catch(e){
     debugPrint('UNREAD COUNT ERROR $e');
+    if(e is DioException && e.response?.statusCode==401)stoptimer();
   }
 }
 /*تعليم الكل كمقروء */

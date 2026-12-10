@@ -2,15 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:mobile/accesspermissions/cubitstates/cibitstateonerequst/cubit.dart';
-import 'package:mobile/accesspermissions/pages/Emergencyrequistdetails.dart';
-import 'package:mobile/accesspermissions/pages/accessrequestdetails_screen.dart';
 import 'package:mobile/auth/cubitstates.dart/cubite.dart';
 import 'package:mobile/auth/pages/Onboarding_Screen.dart';
-import 'package:mobile/main.dart';
 import 'package:mobile/navigationbar.dart';
-import 'package:mobile/notification/push_service.dart';
-import 'package:mobile/test.dart';
 
 
 class Splash extends StatefulWidget {
@@ -33,7 +27,7 @@ class _SplashState extends State<Splash> {
       await context.read<Cubiteauth>().getsession();
      }
     
-     Navigator.pushReplacement(context,MaterialPageRoute(builder: (context)=>token==null?const onboarding_Screen():const Navigationbar()));
+     Navigator.pushReplacement(context,MaterialPageRoute(builder: (context)=>token==null?const onboarding_Screen(): Navigationbar()));
    
     });
   }

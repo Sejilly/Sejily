@@ -28,11 +28,12 @@ class Notificationcard extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
-     String filename=(type=='AccessRequested'||type=='RequestAccepted')?'access':(type=='LabResult'||type=='MedicalVisit')?'report':(type=='EmergencyAccess')?'light':'hugeicons_system_update';
+     String filename=(type=='AccessRequested'||type=='RequestAccepted')?'access':type=='ExamFilesReceived'?'report':(type=='EmergencyAccess')?'light':'hugeicons_system_update';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 20),
       child: GestureDetector(
+         behavior: HitTestBehavior.opaque,
         onTap: ontap,
         child: Row(
          

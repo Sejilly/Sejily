@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile/accesspermissions/widgets/textfeild.dart';
-import 'package:mobile/auth/widgets/field/texttfild.dart';
 
 class Determiningvalidityperiod extends StatefulWidget {
   final Function ontap;
