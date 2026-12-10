@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LabFilterBar } from "./LabFilterBar";
@@ -19,7 +19,8 @@ const LOAD_FAILED = "تعذر تحميل سجل الفحوصات.";
 const FILES_FAILED = "تعذر تحميل ملفات هذه العملية.";
 const OPEN_FAILED = "تعذر فتح الملف.";
 
-type DetailsState = { id: string; files?: LabFile[]; error?: string };
+/** Result of loading one submission. `row` lets a submission that is not in the table (yet) still be opened. */
+type DetailsState = { id: string; row?: LabSubmission; files?: LabFile[]; error?: string };
 
 export function LabResultsHistory() {
   const [submissions, setSubmissions] = useState<LabSubmission[]>([]);
@@ -36,6 +37,7 @@ export function LabResultsHistory() {
   const router = useRouter();
   const params = useSearchParams();
   const submissionParam = params.get("submission");
+  const fileParam = params.get("file");
 
   const retry = useCallback(() => {
     setLoading(true);
@@ -70,14 +72,10 @@ export function LabResultsHistory() {
   const [dismissed, setDismissed] = useState<string | null>(null);
   if (!submissionParam && dismissed) setDismissed(null);
 
-  const closeModal = useCallback(() => {
-    setSelectedId(null);
-    setDetailsState(null);
-    if (submissionParam) {
-      setDismissed(submissionParam);
-      router.replace(ROUTES.labResults);
-    }
-  }, [submissionParam, router]);
+  // After a notification-opened popup is closed, keep its row highlighted for a few seconds.
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const flashTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
   const workplaceNames = useMemo(() => [...new Set(submissions.map((s) => s.workplace))], [submissions]);
 
@@ -94,9 +92,43 @@ export function LabResultsHistory() {
   }, [submissions, filters]);
 
   const fromLink = submissionParam && submissionParam !== dismissed ? submissionParam : null;
-  const selected = submissions.find((s) => s.id === (selectedId ?? fromLink)) ?? null;
+  const targetId = selectedId ?? fromLink;
+  const openedByLink = Boolean(fromLink) && !selectedId;
 
-  const invalidLink = Boolean(fromLink) && !loading && !loadError && !selected;
+  const closeModal = useCallback(() => {
+    if (openedByLink && targetId) {
+      setFlashId(targetId);
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setFlashId(null), 4000);
+    }
+    setSelectedId(null);
+    setDetailsState(null);
+    if (submissionParam) {
+      setDismissed(submissionParam);
+      router.replace(ROUTES.labResults);
+    }
+  }, [openedByLink, targetId, submissionParam, router]);
+
+  // Files and their statuses come from the Details endpoint, loaded when a submission is opened.
+  // Details also carry the row's own data, so a notification can open a submission that isn't in the table.
+  useEffect(() => {
+    if (!targetId) return;
+    const ctrl = new AbortController();
+    getSubmissionDetails(targetId, ctrl.signal)
+      .then(({ files, ...row }) => setDetailsState({ id: targetId, row, files }))
+      .catch((e: unknown) => {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setDetailsState({ id: targetId, error: e instanceof ApiError ? e.message : FILES_FAILED });
+      });
+    return () => ctrl.abort();
+  }, [targetId, detailsKey]);
+  const details = detailsState?.id === targetId ? detailsState : null;
+  const selected = submissions.find((s) => s.id === targetId) ?? details?.row ?? null;
+  const activeId = selected?.id ?? null;
+
+  // The link points at a submission this doctor can't open (deleted / not theirs): say so and clear the URL.
+  const invalidLink = openedByLink && !selected && Boolean(details?.error);
+
   const activeToast: ToastData | null =
     toast ?? (invalidLink ? { message: "هذه العملية غير متاحة حالياً", tone: "error" } : null);
   const handleToastDone = useCallback(() => {
@@ -104,20 +136,15 @@ export function LabResultsHistory() {
     if (invalidLink) router.replace(ROUTES.labResults);
   }, [invalidLink, router]);
 
-  // Files and their statuses come from the Details endpoint, loaded when a submission is opened.
-  const activeId = selected?.id ?? null;
+  // Bring the row a notification points to into view (the popup opens over it).
+  const highlightRowId = openedByLink ? targetId : flashId;
   useEffect(() => {
-    if (!activeId) return;
-    const ctrl = new AbortController();
-    getSubmissionDetails(activeId, ctrl.signal)
-      .then((d) => setDetailsState({ id: activeId, files: d.files }))
-      .catch((e: unknown) => {
-        if (e instanceof DOMException && e.name === "AbortError") return;
-        setDetailsState({ id: activeId, error: e instanceof ApiError ? e.message : FILES_FAILED });
-      });
-    return () => ctrl.abort();
-  }, [activeId, detailsKey]);
-  const details = detailsState?.id === activeId ? detailsState : null;
+    if (!highlightRowId || loading) return;
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-submission-id="${highlightRowId}"]`)].find(
+      (e) => e.offsetParent !== null,
+    );
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [highlightRowId, loading]);
 
   const retryDetails = useCallback(() => {
     setDetailsState(null);
@@ -189,7 +216,7 @@ export function LabResultsHistory() {
           </button>
         </div>
       ) : (
-        <LabResultsTable rows={rows} loading={loading} onView={(s) => setSelectedId(s.id)} />
+        <LabResultsTable rows={rows} loading={loading} onView={(s) => setSelectedId(s.id)} highlightId={highlightRowId} />
       )}
 
       <SubmissionDetailsModal
@@ -197,6 +224,7 @@ export function LabResultsHistory() {
         submission={selected}
         files={details?.files ?? null}
         error={details?.error}
+        highlightFileId={openedByLink ? fileParam : null}
         onRetry={retryDetails}
         openingFileId={openingFileId}
         onClose={closeModal}
