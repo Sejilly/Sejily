@@ -1,4 +1,6 @@
 """One error format for the whole API: {"error": {code, message, request_id, retryable}}."""
+import logging
+
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -36,6 +38,14 @@ async def api_error_handler(_: Request, exc: ApiError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code,
                         content=_body(exc.code, exc.message, exc.request_id, exc.retryable),
                         headers=exc.headers)
+
+
+async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
+    """Any bug we did not foresee still answers in the contract's error shape (HTTP 500)."""
+    logging.getLogger(__name__).error("unhandled error (%s)", type(exc).__name__)
+    return JSONResponse(
+        status_code=500,
+        content=_body(ErrorCode.INTERNAL_ERROR, "Unexpected internal error", None, True))
 
 
 async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:

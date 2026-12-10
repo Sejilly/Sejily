@@ -27,10 +27,20 @@ def _response_json_schema(schema: type[BaseModel]) -> dict:
     return clean(value)
 
 
+def _strip_code_fence(text: str) -> str:
+    """Models sometimes wrap a transcription in ``` fences; that is not report content."""
+    lines = text.splitlines()
+    if len(lines) >= 2 and lines[0].startswith("```") and lines[-1].strip() == "```":
+        return "\n".join(lines[1:-1]).strip()
+    return text
+
+
 class GeminiClient(LLMClient):
     def __init__(self, *, api_key: str, model: str, timeout_seconds: float = 60,
                  raw_text_model: str | None = None, extractor_model: str | None = None,
-                 explainer_model: str | None = None) -> None:
+                 explainer_model: str | None = None,
+                 raw_text_timeout: float | None = None, extractor_timeout: float | None = None,
+                 explainer_timeout: float | None = None) -> None:
         if not api_key:
             raise LLMError("GEMINI_API_KEY is required")
         if not model.strip():
@@ -47,6 +57,12 @@ class GeminiClient(LLMClient):
             "explainer": explainer_model or model,
         }
         self._timeout = timeout_seconds
+        # Each stage has its own time budget so a whole job stays under the backend's timeout.
+        self._timeouts = {
+            "raw_text": raw_text_timeout or timeout_seconds,
+            "extractor": extractor_timeout or timeout_seconds,
+            "explainer": explainer_timeout or timeout_seconds,
+        }
         self._types = types
         self._client = genai.Client(
             api_key=api_key,
@@ -65,6 +81,7 @@ class GeminiClient(LLMClient):
                 config=self._types.GenerateContentConfig(
                     system_instruction=system, response_mime_type="application/json",
                     response_json_schema=_response_json_schema(schema), temperature=0,
+                    http_options=self._call_options(task),
                 ),
             )
         except Exception as exc:
@@ -85,15 +102,22 @@ class GeminiClient(LLMClient):
                 model=self._models["raw_text"],
                 contents=[prompt, self._types.Part.from_bytes(data=pdf_bytes,
                                                               mime_type="application/pdf")],
-                config=self._types.GenerateContentConfig(system_instruction=system,
-                                                         temperature=0),
+                config=self._types.GenerateContentConfig(
+                    system_instruction=system, temperature=0,
+                    http_options=self._call_options("raw_text")),
             )
         except Exception as exc:
             self._raise_provider_error(exc)
         output = getattr(response, "text", None)
         if not isinstance(output, str) or not output.strip():
             raise LLMError("Gemini returned no extracted text")
-        return output.strip()
+        return _strip_code_fence(output.strip())
+
+    def _call_options(self, task: str):
+        return self._types.HttpOptions(
+            timeout=int(self._timeouts[task] * 1000),
+            retry_options=self._types.HttpRetryOptions(attempts=1),
+        )
 
     @staticmethod
     def _raise_provider_error(exc: Exception) -> None:

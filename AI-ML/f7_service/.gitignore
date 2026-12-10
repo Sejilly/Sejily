@@ -10,3 +10,7 @@ __pycache__/
 .ruff_cache/
 data/local_samples/_ocr/
 data/local_samples/_pages/
+
+# local junk
+Microsoft/
+*.zip

@@ -61,7 +61,7 @@ def _run_job(
 async def create_extract_job(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    request_id: uuid.UUID = Form(...),
+    request_id: str = Form(..., max_length=64),
     report_type_hint: ReportType = Form(...),
     exam_name_hint: str | None = Form(default=None, max_length=200),
     procedure_date_hint: date | None = Form(default=None),
@@ -70,7 +70,12 @@ async def create_extract_job(
     store: JobStore = Depends(get_job_store),
 ) -> ExtractJobCreated:
     """Validate the PDF, start in-process work, and return an idempotent job ID."""
-    rid = str(request_id)
+    # Echo the id exactly as the backend sent it (no re-formatting), but insist it is a UUID.
+    rid = request_id.strip()
+    try:
+        uuid.UUID(rid)
+    except ValueError:
+        raise ApiError(400, ErrorCode.INVALID_REQUEST, "request_id must be a UUID") from None
     data = await file.read(settings.max_file_size_bytes + 1)
     if len(data) > settings.max_file_size_bytes:
         raise ApiError(413, ErrorCode.FILE_TOO_LARGE, "File is larger than the allowed size", rid)
@@ -98,7 +103,7 @@ async def create_extract_job(
     )
     job, created = store.create(
         rid, report_type_hint, body_part_hint, exam_name_hint, procedure_date_hint,
-        max_active=settings.extraction_concurrency,
+        max_active=settings.extraction_concurrency, ttl_seconds=settings.job_ttl_seconds,
     )
     if job is None:
         close = getattr(llm, "close", None)

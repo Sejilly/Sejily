@@ -30,17 +30,39 @@ class Settings(BaseSettings):
     raw_text_model: str = Field(default="", validation_alias="RAW_TEXT_MODEL")
     extractor_model: str = Field(default="", validation_alias="EXTRACTOR_MODEL")
     explainer_model: str = Field(default="", validation_alias="EXPLAINER_MODEL")
-    gemini_timeout_seconds: float = Field(default=60.0, gt=0,
+    # Per-stage provider timeouts. Worst case for one extraction job is
+    # raw_text + extractor (40 + 30 = 70 s) < JOB_TIMEOUT_SECONDS (80) < backend timeout (90).
+    gemini_timeout_seconds: float = Field(default=45.0, gt=0,
                                           validation_alias="GEMINI_TIMEOUT_SECONDS")
+    raw_text_timeout_seconds: float = Field(default=40.0, gt=0,
+                                            validation_alias="RAW_TEXT_TIMEOUT_SECONDS")
+    extractor_timeout_seconds: float = Field(default=30.0, gt=0,
+                                             validation_alias="EXTRACTOR_TIMEOUT_SECONDS")
+    explainer_timeout_seconds: float = Field(default=45.0, gt=0,
+                                             validation_alias="EXPLAINER_TIMEOUT_SECONDS")
+    # Internal limit for one extraction job (must stay below the backend's 90 s timeout).
+    job_timeout_seconds: float = Field(default=80.0, gt=0, validation_alias="JOB_TIMEOUT_SECONDS")
+    # Finished jobs (and the raw_text inside them) are purged from memory after this long.
+    job_ttl_seconds: int = Field(default=24 * 3600, gt=0, validation_alias="JOB_TTL_SECONDS")
     gemini_synthetic_demo_only: bool = Field(default=False,
                                              validation_alias="GEMINI_SYNTHETIC_DEMO_ONLY")
+    # Threshold for text-layer PDFs; OCR uses its own when set, otherwise this one.
     low_confidence_threshold: float = Field(default=0.80, ge=0, le=1,
                                             validation_alias="LOW_CONFIDENCE_THRESHOLD")
+    low_confidence_threshold_ocr: float | None = Field(
+        default=None, ge=0, le=1, validation_alias="LOW_CONFIDENCE_THRESHOLD_OCR")
+    # Gemini reports no OCR confidence: this fixed prior is NOT a measurement.
+    ocr_quality_prior: float = Field(default=0.85, ge=0, le=1, validation_alias="OCR_QUALITY_PRIOR")
     ocr_language: str = Field(default="ara+eng", validation_alias="OCR_LANGUAGE")
     ocr_dpi: int = Field(default=300, gt=0, validation_alias="OCR_DPI")
     ocr_min_text_chars: int = Field(default=30, ge=1, validation_alias="OCR_MIN_TEXT_CHARS")
     poppler_path: str | None = Field(default=None, validation_alias="POPPLER_PATH")
     tesseract_cmd: str | None = Field(default=None, validation_alias="F7_TESSERACT_CMD")
+
+    def threshold_for(self, extraction_method: str) -> float:
+        if extraction_method == "ocr" and self.low_confidence_threshold_ocr is not None:
+            return self.low_confidence_threshold_ocr
+        return self.low_confidence_threshold
 
 
 @lru_cache

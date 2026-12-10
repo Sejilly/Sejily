@@ -6,7 +6,7 @@ from pathlib import Path
 
 from app.config import Settings
 from app.extraction.schemas import ExplanationDraft
-from app.llm.client import LLMClient, LLMError
+from app.llm.client import LLMClient, LLMError, LLMForbiddenError, LLMQuotaError, LLMTimeoutError
 from app.schemas import (
     ExplainObservation, ExplainRequest, ExplainResponse, ExplainStatus, ExplanationItem,
     ReportType,
@@ -23,6 +23,22 @@ _UNSAFE = re.compile(
     r"(?i)\b(diagnos\w*|treat\w*|medication\w*|prescri\w*|you have|caused by|take this)\b"
     r"|تشخيص|علاج|دواء|تناول|خذ هذا|بسبب|ناتج عن|يجب عليك"
 )
+
+
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def _plain(text: str) -> str:
+    """Western digits and no Arabic separators, so '٨٫٢' and '8.2' compare equal."""
+    return text.translate(_DIGITS).replace("٫", ".").replace("٬", "").casefold()
+
+
+def _mentions_value(text: str, value: float | str) -> bool:
+    candidates = {str(value)}
+    if isinstance(value, float) and value.is_integer():
+        candidates.add(str(int(value)))            # 8.0 may be written as 8
+    haystack = _plain(text)
+    return any(_plain(candidate) in haystack for candidate in candidates)
 
 
 def _usable(payload: ExplainRequest) -> bool:
@@ -63,12 +79,23 @@ def _validate_lab_drafts(draft: ExplanationDraft,
     for obs, text in zip(observations, draft.explanations):
         if not text.strip() or _unsafe(text):
             raise LLMError("provider returned unsafe or empty explanation content")
-        if str(obs.value) not in text:
+        if not _mentions_value(text, obs.value):
             raise LLMError("provider changed or omitted an original result value")
-        if obs.unit and obs.unit not in text:
+        if obs.unit and _plain(obs.unit) not in _plain(text):
             raise LLMError("provider changed or omitted an original result unit")
         items.append(ExplanationItem(observation_id=obs.observation_id, text=text.strip()))
     return items
+
+
+def _with_one_retry(attempt):
+    """Run `attempt`; if the model's draft was invalid, ask once more, then give up."""
+    try:
+        return attempt()
+    except (LLMTimeoutError, LLMQuotaError, LLMForbiddenError):
+        raise
+    except LLMError as exc:
+        logger.info("explanation draft rejected (%s); retrying once", exc)
+        return attempt()
 
 
 def build_explanation(
@@ -88,16 +115,19 @@ def build_explanation(
 
     system = PROMPT_PATH.read_text(encoding="utf-8")
     if payload.report_type is ReportType.laboratory:
-        try:
+        def attempt():
             draft = llm.complete(system=system, user=_lab_input(payload), schema=ExplanationDraft)
-            items = _validate_lab_drafts(draft, payload.observations)
+            if not draft.overall_summary.strip() or _unsafe(draft.overall_summary):
+                raise LLMError("provider returned unsafe or empty summary")
+            return draft, _validate_lab_drafts(draft, payload.observations)
+
+        try:
+            draft, items = _with_one_retry(attempt)
         except LLMError:
             raise
         except Exception as exc:
             logger.warning("explanation validation failed (%s)", type(exc).__name__)
             raise LLMError("provider returned invalid explanation") from exc
-        if not draft.overall_summary.strip() or _unsafe(draft.overall_summary):
-            raise LLMError("provider returned unsafe or empty summary")
         return ExplainResponse(status=ExplainStatus.ok, explanations=items,
                                overall_summary=draft.overall_summary.strip(),
                                disclaimer=DISCLAIMER, **common)
@@ -109,15 +139,19 @@ def build_explanation(
         "report_type": "radiology",
         "radiology": radiology.model_dump(),
     }, ensure_ascii=False)
+    def attempt_radiology():
+        result = llm.complete(system=system, user=user, schema=ExplanationDraft)
+        if result.explanations or not result.overall_summary.strip() or _unsafe(result.overall_summary):
+            raise LLMError("provider returned invalid radiology explanation")
+        return result
+
     try:
-        draft = llm.complete(system=system, user=user, schema=ExplanationDraft)
+        draft = _with_one_retry(attempt_radiology)
     except LLMError:
         raise
     except Exception as exc:
         logger.warning("explanation validation failed (%s)", type(exc).__name__)
         raise LLMError("provider returned invalid explanation") from exc
-    if draft.explanations or not draft.overall_summary.strip() or _unsafe(draft.overall_summary):
-        raise LLMError("provider returned invalid radiology explanation")
     return ExplainResponse(status=ExplainStatus.ok, explanations=[],
                            overall_summary=draft.overall_summary.strip(),
                            disclaimer=DISCLAIMER, **common)

@@ -14,6 +14,7 @@ PROMPTS = Path(__file__).parents[1] / "llm" / "prompts"
 class ExtractedText:
     text: str
     method: str
+    confidence: float | None = None  # OCR engine confidence 0..1, if it reports one
 
 
 class PdfTextExtractor(Protocol):
@@ -70,15 +71,17 @@ class TesseractPdfTextExtractor:
                 hints: dict[str, str | None]) -> ExtractedText:
         del report_type, hints
         pages = list(parsed.page_texts)
+        confidence = None
         if parsed.scanned_pages:
             result = self.ocr.extract_pages(pdf_bytes, parsed.scanned_pages)
+            confidence = result.mean_confidence
             for index, text in zip(parsed.scanned_pages, result.page_texts or [result.text]):
                 if index < len(pages):
                     pages[index] = "\n".join(
                         part for part in (pages[index].strip(), text.strip()) if part
                     )
         method = "ocr" if parsed.scanned_pages else "text_layer"
-        return ExtractedText("\n\n".join(pages).strip(), method)
+        return ExtractedText("\n\n".join(pages).strip(), method, confidence)
 
 
 def get_pdf_text_extractor(settings, *, llm, ocr: OcrProvider) -> PdfTextExtractor:

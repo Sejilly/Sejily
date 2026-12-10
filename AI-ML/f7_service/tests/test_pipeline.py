@@ -73,17 +73,24 @@ def test_unusable_text_fails_without_calling_llm():
 
 
 def test_low_confidence_boundary_is_strict_less_than():
-    text = "Hemoglobin 10.2 g/dL 12 - 16"
+    # 5 rows, 4 grounded -> ratio 0.8, text layer read quality 1.0 -> score exactly 0.8
+    rows = [("Hemoglobin", "10.2"), ("WBC", "7.1"), ("RBC", "4.5"), ("MCV", "80.9"), ("MCH", "30.9")]
+    text = "\n".join(f"{name} | {value} | g/dL | 1 - 99" for name, value in rows)
     parsed = PdfText(1, text, "text_layer", [], [text])
-    fake = FakeLLMClient({"observations": [{"name_original": "Hemoglobin", "value_raw": "999",
-                                             "unit_original": "g/dL", "ref_range_text": "12 - 16"}]})
-    result = extract_document(data=make_pdf(text), request_id="r", report_type_hint=ReportType.laboratory,
-                              exam_name_hint=None, body_part_hint=None,
-                             settings=Settings(_env_file=None, low_confidence_threshold=0.5,
-                                                ocr_min_text_chars=20),
-                              llm=fake, ocr=NoOcr(), parsed_pdf=parsed)
-    assert result.document.quality_score == 0.5
-    assert result.status.value == "success"
+    llm_rows = [{"name_original": n, "value_raw": v, "unit_original": "g/dL", "ref_range_text": "1 - 99"}
+                for n, v in rows]
+    llm_rows[-1]["value_raw"] = "999"   # not in the report -> ungrounded
+    fake = FakeLLMClient({"observations": llm_rows})
+
+    def run(threshold):
+        return extract_document(
+            data=make_pdf(text), request_id="r", report_type_hint=ReportType.laboratory,
+            exam_name_hint=None, body_part_hint=None, parsed_pdf=parsed, ocr=NoOcr(), llm=fake,
+            settings=Settings(_env_file=None, low_confidence_threshold=threshold))
+
+    equal = run(0.8)
+    assert equal.document.quality_score == 0.8 and equal.status.value == "success"
+    assert run(0.81).status.value == "low_confidence"
 
 
 def test_ocr_quality_and_ungrounded_observations_trigger_low_confidence():

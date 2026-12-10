@@ -77,15 +77,10 @@ class DocumentInfo(BaseModel):
     quality_score: float = Field(ge=0, le=1)
 
 
-class IdentityCheck(BaseModel):
-    name_in_report: str | None = None
-
-
 class ReportInfo(BaseModel):
     report_type: ReportType
     report_date: date | None = None
     facility_name: str | None = None
-    identity_check: IdentityCheck | None = None
 
 
 class Observation(BaseModel):
@@ -102,7 +97,7 @@ class Observation(BaseModel):
     ref_low: float | None = None
     ref_high: float | None = None
     flag: Flag = Flag.undetermined
-    grounded: bool = True
+    grounded: bool = False
 
 
 class RadiologyResult(BaseModel):

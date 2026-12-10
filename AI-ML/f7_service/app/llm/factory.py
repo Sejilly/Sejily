@@ -20,4 +20,7 @@ def get_llm_client(settings: Settings) -> LLMClient:
         extractor_model=settings.extractor_model or default_model,
         explainer_model=settings.explainer_model or default_model,
         timeout_seconds=settings.gemini_timeout_seconds,
+        raw_text_timeout=settings.raw_text_timeout_seconds,
+        extractor_timeout=settings.extractor_timeout_seconds,
+        explainer_timeout=settings.explainer_timeout_seconds,
     )
