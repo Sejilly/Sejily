@@ -67,7 +67,8 @@ def build_explanation(
     """Return the explanation, or raise ApiError(503) for a simulated technical failure."""
     if scenario is ExplainScenario.technical_failure:
         raise ApiError(_HTTP_UNAVAILABLE, ErrorCode.EXPLAIN_UNAVAILABLE,
-                       _TECH_FAILURE_MESSAGE, payload.request_id)
+                       _TECH_FAILURE_MESSAGE, payload.request_id,
+                       headers={"Retry-After": "5"})
 
     lang = payload.language
     common = {"request_id": payload.request_id, "contract_version": settings.contract_version,
@@ -85,7 +86,7 @@ def build_explanation(
             disclaimer=DISCLAIMER[lang], **common)
 
     items = [
-        ExplanationItem(test_id=o.test_id, name=o.name,
+        ExplanationItem(observation_id=o.observation_id,
                         text=f"{o.name}: {_display_value(o)}. {_FLAG_PHRASE[lang][o.flag]}")
         for o in payload.observations
     ]

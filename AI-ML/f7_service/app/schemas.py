@@ -36,6 +36,7 @@ class ErrorCode(str, Enum):
     UNAUTHORIZED = "UNAUTHORIZED"  # 401
     JOB_NOT_FOUND = "JOB_NOT_FOUND"  # 404
     FILE_TOO_LARGE = "FILE_TOO_LARGE"  # 413
+    TOO_MANY_PAGES = "TOO_MANY_PAGES"  # 413
     UNSUPPORTED_FILE = "UNSUPPORTED_FILE"  # 415
     BUSY = "BUSY"  # 429
     UNAVAILABLE = "UNAVAILABLE"  # 503
@@ -143,6 +144,7 @@ class ExplainStatus(str, Enum):
 
 
 class ExplainObservation(BaseModel):
+    observation_id: str = Field(min_length=1, max_length=128)
     test_id: str | None = None
     name: str
     value: float | str
@@ -161,7 +163,7 @@ class ExplainRequest(BaseModel):
     request_id: str = Field(min_length=1, max_length=128)
     language: Literal["ar", "en"] = "ar"
     report_type: ReportType
-    observations: list[ExplainObservation] = Field(default_factory=list)
+    observations: list[ExplainObservation] = Field(default_factory=list, max_length=100)
     radiology: ExplainRadiology | None = None
 
     @model_validator(mode="after")
@@ -172,8 +174,7 @@ class ExplainRequest(BaseModel):
 
 
 class ExplanationItem(BaseModel):
-    test_id: str | None = None
-    name: str  # additive: needed when test_id is null
+    observation_id: str
     text: str
 
 

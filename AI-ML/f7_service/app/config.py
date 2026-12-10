@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     api_key: str = ""
     allowed_file_types: list[str] = ["pdf"]
     max_file_size_bytes: int = 10 * 1024 * 1024
+    max_pdf_pages: int = 20
+    extraction_concurrency: int = 2
+    explanation_requests_per_minute: int = 5
     mock_processing_seconds: float = 4.0
 
 

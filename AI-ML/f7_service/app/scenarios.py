@@ -8,7 +8,7 @@ from enum import Enum
 from app.config import Settings
 from app.jobs import Job
 from app.schemas import (
-    DocumentInfo, ErrorCode, ExtractionMethod, ExtractResult, Flag, IdentityCheck,
+    DocumentInfo, ErrorCode, ExtractionMethod, ExtractResult, Flag,
     JobError, JobStatus, Observation, RadiologyResult, ReportInfo, ReportType,
 )
 
@@ -18,7 +18,6 @@ SCANNED_QUALITY_SCORE = 0.91
 DOCUMENT_LANGUAGE = "ar+en"
 MOCK_REPORT_DATE = date(2026, 9, 20)
 MOCK_FACILITY = "ABC Laboratory"
-MOCK_PATIENT_NAME = "Ahmed M. S."
 
 
 class ExtractScenario(str, Enum):
@@ -119,8 +118,7 @@ def _document(raw: str, method: ExtractionMethod, quality: float, pages: int = 1
 
 def _report(report_type: ReportType) -> ReportInfo:
     return ReportInfo(report_type=report_type, report_date=MOCK_REPORT_DATE,
-                      facility_name=MOCK_FACILITY,
-                      identity_check=IdentityCheck(name_in_report=MOCK_PATIENT_NAME))
+                      facility_name=MOCK_FACILITY)
 
 
 def _is_explainable(

@@ -15,7 +15,8 @@ class ApiError(Exception):
     """Raise this anywhere; the handler below turns it into a JSON response."""
 
     def __init__(
-        self, status_code: int, code: ErrorCode, message: str, request_id: str | None = None
+        self, status_code: int, code: ErrorCode, message: str, request_id: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
@@ -23,6 +24,7 @@ class ApiError(Exception):
         self.message = message
         self.request_id = request_id
         self.retryable = code in _RETRYABLE_CODES
+        self.headers = headers or {}
 
 
 def _body(code: ErrorCode, message: str, request_id: str | None, retryable: bool) -> dict:
@@ -32,7 +34,8 @@ def _body(code: ErrorCode, message: str, request_id: str | None, retryable: bool
 
 async def api_error_handler(_: Request, exc: ApiError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code,
-                        content=_body(exc.code, exc.message, exc.request_id, exc.retryable))
+                        content=_body(exc.code, exc.message, exc.request_id, exc.retryable),
+                        headers=exc.headers)
 
 
 async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:

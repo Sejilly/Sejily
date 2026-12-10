@@ -4,6 +4,7 @@ import time
 import uuid
 from datetime import date
 
+import pymupdf as fitz
 from fastapi import APIRouter, Depends, File, Form, Header, UploadFile
 
 from app.config import Settings, get_settings
@@ -41,15 +42,32 @@ async def create_extract_job(
     data = await file.read(settings.max_file_size_bytes + 1)
     if len(data) > settings.max_file_size_bytes:
         raise ApiError(413, ErrorCode.FILE_TOO_LARGE, "File is larger than the allowed size", rid)
-    if detect_file_type(data) not in settings.allowed_file_types:
+    if detect_file_type(data) != "pdf":
         raise ApiError(415, ErrorCode.UNSUPPORTED_FILE, "Unsupported file type", rid)
+
+    try:
+        with fitz.open(stream=data, filetype="pdf") as pdf:
+            if pdf.needs_pass:
+                raise ValueError("Password-protected PDF")
+            page_count = pdf.page_count
+    except Exception as exc:
+        raise ApiError(415, ErrorCode.UNSUPPORTED_FILE,
+                       "Invalid or password-protected PDF", rid) from exc
+    if page_count > settings.max_pdf_pages:
+        raise ApiError(413, ErrorCode.TOO_MANY_PAGES,
+                       "PDF exceeds the maximum page count", rid)
 
     scenario = x_mock_scenario or guess_scenario(file.filename, report_type_hint)
     if scenario in HTTP_FAILURES:
         status_code, code, message = HTTP_FAILURES[scenario]
-        raise ApiError(status_code, code, message, rid)
+        raise ApiError(status_code, code, message, rid, headers={"Retry-After": "5"})
 
-    job = store.create(rid, scenario.value, report_type_hint, body_part_hint)
+    job = store.create(rid, scenario.value, report_type_hint, body_part_hint,
+                       max_active=settings.extraction_concurrency,
+                       active_seconds=settings.mock_processing_seconds)
+    if job is None:
+        raise ApiError(429, ErrorCode.BUSY, "Maximum concurrent jobs reached", rid,
+                       headers={"Retry-After": "5"})
     logger.info("job created job_id=%s scenario=%s size=%d", job.job_id, scenario.value, len(data))
     return ExtractJobCreated(job_id=job.job_id, request_id=job.request_id,
                              contract_version=settings.contract_version)

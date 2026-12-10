@@ -1,14 +1,24 @@
 import uuid
 
+import pymupdf as fitz
 import pytest
 
-PDF = b"%PDF-1.4\n%mock\n"
+def _pdf_bytes(pages=1):
+    doc = fitz.open()
+    for _ in range(pages):
+        doc.new_page()
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
+PDF = _pdf_bytes(2)
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 16
 URL = "/v1/documents/extract"
 EXPLAIN = "/v1/observations/explain"
 LAB_PAYLOAD = {
     "request_id": "c2b7", "language": "ar", "report_type": "laboratory",
-    "observations": [{"test_id": "hba1c", "name": "HbA1c", "value": 8.2, "unit": "%",
+    "observations": [{"observation_id": "obs_101", "test_id": "hba1c", "name": "HbA1c", "value": 8.2, "unit": "%",
                       "ref_range_text": "4.0 - 5.6", "flag": "high"}],
 }
 
@@ -97,6 +107,7 @@ def test_http_failures_are_retryable(make_client, name, status, code):
     err = res.json()["error"]
     assert res.status_code == status and err["code"] == code and err["retryable"] is True
     assert err["request_id"]
+    assert res.headers["retry-after"] == "5"
 
 
 def test_header_overrides_filename(make_client):
@@ -109,9 +120,19 @@ def test_rejects_non_pdf(make_client):
     assert res.status_code == 415 and res.json()["error"]["code"] == "UNSUPPORTED_FILE"
 
 
+def test_rejects_malformed_pdf(make_client):
+    res = _post(make_client(), content=b"%PDF-1.4\\nnot a valid pdf")
+    assert res.status_code == 415 and res.json()["error"]["code"] == "UNSUPPORTED_FILE"
+
+
+def test_rejects_more_than_20_pages(make_client):
+    res = _post(make_client(), content=_pdf_bytes(21))
+    assert res.status_code == 413 and res.json()["error"]["code"] == "TOO_MANY_PAGES"
+
+
 def test_png_accepted_only_when_configured(make_client):
     assert _post(make_client(), content=PNG).status_code == 415
-    assert _post(make_client(allowed_file_types=["pdf", "png"]), content=PNG).status_code == 202
+    assert _post(make_client(allowed_file_types=["pdf", "png"]), content=PNG).status_code == 415
 
 
 def test_file_too_large(make_client):
@@ -122,6 +143,15 @@ def test_file_too_large(make_client):
 def test_same_request_id_same_job(make_client):
     client, rid = make_client(), str(uuid.uuid4())
     assert _post(client, rid=rid).json()["job_id"] == _post(client, rid=rid).json()["job_id"]
+
+
+def test_extraction_concurrency_is_limited_to_two(make_client):
+    client = make_client(mock_processing_seconds=60)
+    assert _post(client).status_code == 202
+    assert _post(client).status_code == 202
+    busy = _post(client)
+    assert busy.status_code == 429 and busy.json()["error"]["code"] == "BUSY"
+    assert busy.headers["retry-after"] == "5"
 
 
 def test_job_not_found(make_client):
@@ -150,7 +180,7 @@ def test_explain_ok(make_client):
     res = make_client().post(EXPLAIN, json=LAB_PAYLOAD)
     body = res.json()
     assert res.status_code == 200 and body["status"] == "ok"
-    assert body["explanations"][0]["test_id"] == "hba1c" and body["overall_summary"]
+    assert body["explanations"][0]["observation_id"] == "obs_101" and body["overall_summary"]
     assert body["disclaimer"] == "هذا الشرح للتوعية ولا يغني عن استشارة طبيبك"
 
 
@@ -161,11 +191,28 @@ def test_explain_insufficient_data(make_client):
     assert body["message"] and body["explanations"] == [] and body["disclaimer"] is None
 
 
+def test_explain_rejects_more_than_100_observations(make_client):
+    observation = {"observation_id": "obs", "name": "Test", "value": 1, "flag": "normal"}
+    res = make_client().post(EXPLAIN, json={**LAB_PAYLOAD, "observations": [observation] * 101})
+    assert res.status_code == 400 and res.json()["error"]["code"] == "INVALID_REQUEST"
+
+
+def test_explain_rate_limit_is_five_per_minute(make_client):
+    client = make_client()
+    for _ in range(5):
+        assert client.post(EXPLAIN, json=LAB_PAYLOAD).status_code == 200
+    limited = client.post(EXPLAIN, json=LAB_PAYLOAD)
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "BUSY"
+    assert limited.headers["retry-after"]
+
+
 def test_explain_technical_failure(make_client):
     res = make_client().post(EXPLAIN, json=LAB_PAYLOAD, headers={"X-Mock-Scenario": "technical_failure"})
     err = res.json()["error"]
     assert res.status_code == 503 and err["code"] == "EXPLAIN_UNAVAILABLE"
     assert err["retryable"] is True and err["request_id"] == "c2b7"
+    assert res.headers["retry-after"] == "5"
 
 
 def test_explain_radiology(make_client):

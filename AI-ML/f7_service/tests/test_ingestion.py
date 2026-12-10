@@ -1,4 +1,4 @@
-import fitz
+import pymupdf
 import pytest
 
 from app.ingestion.file_type import detect_file_kind, is_allowed
@@ -6,7 +6,7 @@ from app.ingestion.pdf_reader import InvalidPdf, TooManyPages, read_pdf
 
 
 def _make_pdf(*page_texts: str) -> bytes:
-    doc = fitz.open()
+    doc = pymupdf.open()
     for text in page_texts:
         page = doc.new_page()
         if text:

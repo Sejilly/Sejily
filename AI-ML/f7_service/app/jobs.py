@@ -28,12 +28,16 @@ class JobStore:
 
     def create(
         self, request_id: str, scenario: str, report_type_hint: ReportType,
-        body_part_hint: str | None,
-    ) -> Job:
+        body_part_hint: str | None, max_active: int = 2, active_seconds: float = 4.0,
+    ) -> Job | None:
         with self._lock:
             existing = self._by_request.get(request_id)
             if existing:
                 return self._jobs[existing]
+            now = time.monotonic()
+            active = sum(now - job.created_at < active_seconds for job in self._jobs.values())
+            if active >= max_active:
+                return None
             job = Job(uuid.uuid4().hex, request_id, scenario, report_type_hint, body_part_hint)
             self._jobs[job.job_id] = job
             self._by_request[request_id] = job.job_id
