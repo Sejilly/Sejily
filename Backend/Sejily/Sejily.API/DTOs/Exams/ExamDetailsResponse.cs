@@ -23,6 +23,12 @@ public sealed class ExamDetailsResponse
 
     public required DateTime? AddedToRecordAt { get; init; }
 
+
+    // The linked medical order and its doctor. Both are null when the file has no linked order.
+    public required int? LinkedOrderId { get; init; }
+
+    public required string? LinkedOrderDoctorName { get; init; }
+
     public required ExamProcessingView Processing { get; init; }
 
     // Only when Success and a laboratory report; otherwise null.

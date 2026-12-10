@@ -73,6 +73,9 @@ public class ExamDetailsService : IExamDetailsService
             AddedToRecordAt = file.AddedToRecordAt is { } added
                 ? DateTime.SpecifyKind(added, DateTimeKind.Utc)
                 : null,
+            LinkedOrderId = file.LinkedOrderId,
+            // Orders do not exist yet, so there is no doctor name to return.
+            LinkedOrderDoctorName = null,
             Processing = new ExamProcessingView
             {
                 Status = file.ProcessingStatus == ExamProcessingStatus.NotStarted
