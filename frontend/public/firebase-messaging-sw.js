@@ -30,6 +30,18 @@ self.addEventListener("notificationclick", (event) => {
     fcmData.submissionID
   );
 
+  const examFileId = firstValue(
+    notificationData.examFileId,
+    notificationData.ExamFileId,
+    notificationData.examFileID,
+    nestedData.examFileId,
+    nestedData.ExamFileId,
+    nestedData.examFileID,
+    fcmData.examFileId,
+    fcmData.ExamFileId,
+    fcmData.examFileID
+  );
+
   const requestId = firstValue(
     notificationData.requestId,
     notificationData.RequestId,
@@ -68,8 +80,18 @@ self.addEventListener("notificationclick", (event) => {
 
   let targetUrl;
   if (submissionId) {
+    // Lab-center doctor notifications: open the submission (and the file) in the history page.
     targetUrl = new URL("lab-results/", appBase);
+    targetUrl.searchParams.set("fromPush", "1");
     targetUrl.searchParams.set("submission", submissionId);
+
+    if (examFileId) {
+      targetUrl.searchParams.set("file", examFileId);
+    }
+
+    if (notificationId) {
+      targetUrl.searchParams.set("notificationId", notificationId);
+    }
   } else {
     targetUrl = new URL("dashboard/access/", appBase);
     targetUrl.searchParams.set("fromPush", "1");

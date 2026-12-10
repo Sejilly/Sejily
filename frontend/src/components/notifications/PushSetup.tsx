@@ -13,8 +13,9 @@ import {
 } from "@/lib/push/webPush";
 
 const DISMISS_KEY = "sejily_push_banner_dismissed";
+const DEFAULT_MESSAGE = "فعّل إشعارات المتصفح لتصلك تغييرات حالة طلبات الوصول فور حدوثها، حتى لو الصفحة مقفولة.";
 
-export function PushSetup() {
+export function PushSetup({ message = DEFAULT_MESSAGE }: { message?: string }) {
   const [state, setState] = useState<PushState>("unsupported");
   const [dismissed, setDismissed] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -47,7 +48,7 @@ export function PushSetup() {
   return (
     <div role="region" aria-label="تفعيل إشعارات المتصفح" className="mx-auto mb-4 flex w-full max-w-360 items-center gap-3 rounded-xl border border-border-disabled bg-surface px-4 py-3">
       <LuBellRing className="size-5 shrink-0 text-brand-blue" aria-hidden />
-      <p className="min-w-0 flex-1 text-sm text-secondary">فعّل إشعارات المتصفح لتصلك تغييرات حالة طلبات الوصول فور حدوثها، حتى لو الصفحة مقفولة.</p>
+      <p className="min-w-0 flex-1 text-sm text-secondary">{message}</p>
       <button
         type="button"
         disabled={busy}

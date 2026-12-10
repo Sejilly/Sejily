@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { LuIdCard, LuUser } from "react-icons/lu";
 import { Modal } from "@/components/ui/Modal";
 import { NidIcon, ProfileIcon, WorkplaceIcon,PdfIcon } from "@/components/icons";
@@ -21,12 +21,34 @@ function InfoItem({ icon, label, children }: { icon: ReactNode; label: string; c
   );
 }
 
-function FileRow({ file, opening, onOpen }: { file: LabFile; opening: boolean; onOpen: (f: LabFile) => void }) {
+function FileRow({
+  file,
+  opening,
+  highlighted,
+  onOpen,
+}: {
+  file: LabFile;
+  opening: boolean;
+  highlighted: boolean;
+  onOpen: (f: LabFile) => void;
+}) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [highlighted]);
+
   const nameClass =
-    "cursor-pointer text-start text-sm font-semibold text-ink underline underline-offset-4 wrap-break-word focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue";
+    "cursor-pointer text-start text-sm font-semibold text-ink underline underline-offset-4 wrap-break-word focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:cursor-wait disabled:opacity-60";
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border-disabled bg-white px-4 py-3">
+    <li
+      ref={ref}
+      className={
+        highlighted
+          ? "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-brand-blue bg-[#F4F8FC] px-4 py-3 ring-2 ring-brand-blue/20"
+          : "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border-disabled bg-white px-4 py-3"
+      }
+    >
       <PdfIcon className="size-10 shrink-0" />
 
       <div className="min-w-0 flex-1 basis-48 space-y-1">
@@ -73,11 +95,22 @@ type Props = {
   onRetry: () => void;
   /** Id of the file currently being downloaded, if any. */
   openingFileId: string | null;
+  /** File to emphasise (opened from a notification). */
+  highlightFileId?: string | null;
   onClose: () => void;
   onOpenFile: (f: LabFile) => void;
 };
 
-export function SubmissionDetailsModal({ submission, files, error, onRetry, openingFileId, onClose, onOpenFile}: Props) {
+export function SubmissionDetailsModal({
+  submission,
+  files,
+  error,
+  onRetry,
+  openingFileId,
+  highlightFileId,
+  onClose,
+  onOpenFile,
+}: Props) {
   const s = submission;
   return (
     <Modal
@@ -121,7 +154,13 @@ export function SubmissionDetailsModal({ submission, files, error, onRetry, open
             ) : (
               <ul className="flex flex-col gap-3">
                 {files.map((f) => (
-                  <FileRow key={f.id} file={f} opening={openingFileId === f.id} onOpen={onOpenFile} />
+                  <FileRow
+                    key={f.id}
+                    file={f}
+                    opening={openingFileId === f.id}
+                    highlighted={highlightFileId === f.id}
+                    onOpen={onOpenFile}
+                  />
                 ))}
               </ul>
             )}
