@@ -12,9 +12,9 @@ const KIND: Record<string, NotificationKind> = {
   AccessClosed: "ended",
   AccessExpired: "expired",
   AccessExtended: "extended",
-  // Lab doctor notifications. NOTE: confirm these type names with the backend.
-  VerificationExpired: "verification_expired",
-  FileRejected: "file_rejected",
+  // Lab-center doctor notifications (F7)
+  ExamVerificationExpired: "verification_expired",
+  ExamFileRejected: "file_rejected",
 };
 
 function parseUtc(iso: string): number {
@@ -31,6 +31,7 @@ export function toNotification(n: NotificationDto): AppNotification {
     read: n.isRead,
     requestId: n.requestId == null ? null : String(n.requestId),
     submissionId: n.submissionId == null ? null : String(n.submissionId),
+    examFileId: n.examFileId == null ? null : String(n.examFileId),
   };
 }
 

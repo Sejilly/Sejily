@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
 import { Topbar, type Crumb } from "./Topbar";
 import { PushSetup } from "@/components/notifications/PushSetup";
+import { NotificationClickSync } from "@/components/notifications/NotificationClickSync";
 import { ROUTES } from "@/lib/routes";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 
@@ -87,7 +88,8 @@ export function LabResultsShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
             <Topbar title={titleFor(pathname)} crumbs={crumbsFor(pathname)} onMenu={() => setMobileOpen(true)} />
                 <main className="min-w-0 w-full flex-1 bg-[#F8FAFC] px-3 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
-                <PushSetup />
+                <PushSetup message="فعّل إشعارات المتصفح لتصلك فور حدوثها إشعارات رفض المريض للملفات وانتهاء مهلة التحقق، حتى لو الصفحة مقفولة." />
+                <NotificationClickSync />
                 {children}
                 </main>
         </div>

@@ -139,6 +139,8 @@ export interface NotificationDto {
   requestId: number | null;
   /** Lab-results submission id; only sent for lab notifications */
   submissionId?: number | null;
+  /** Lab-results file id; only sent for lab notifications */
+  examFileId?: number | null;
   subjectPatientId: number | null;
 }
 
