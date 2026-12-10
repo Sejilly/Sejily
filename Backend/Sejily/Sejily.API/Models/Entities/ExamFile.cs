@@ -3,7 +3,7 @@ using Sejily.API.Models.Enums.F7Request;
 
 namespace Sejily.API.Models.Entities
 {
-    public class ExamFile
+    public partial class ExamFile
     {
         public int Id { get; set; }
 
@@ -34,6 +34,12 @@ namespace Sejily.API.Models.Entities
 
         public DateTime? AddedToRecordAt { get; set; }
 
+        // Set when the patient (or the expiry worker) makes the verification final.
+        public DateTime? VerificationDecidedAt { get; set; }
+
+        // Protects the per-file decision from concurrent patient requests and the expiry worker.
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
         // AI processing
         public ExamProcessingStatus ProcessingStatus { get; set; }
             = ExamProcessingStatus.NotStarted;
@@ -47,6 +53,10 @@ namespace Sejily.API.Models.Entities
         public Guid? AiRequestId { get; set; }
 
         public int ProcessingAttemptCount { get; set; }
+
+        // Retries caused by network errors, 429/503 on submit and a lost job.
+        // They have their own budget and do not use up ProcessingAttemptCount.
+        public int TransientRetryCount { get; set; }
 
         // Raw OCR text: stored only, never returned by an API or logged
         public string? OcrText { get; set; }

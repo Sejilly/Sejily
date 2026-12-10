@@ -12,7 +12,7 @@ namespace Sejily.API.Services.Notifications;
 public interface IExamNotificationService
 {
     /// <summary>One notification per submission: exam files are waiting for the patient's check.</summary>
-    Task NotifyFilesReceivedAsync(int submissionId, CancellationToken cancellationToken = default);
+    Task NotifyFilesReceivedAsync(int submissionId, Guid? sourceOutboxId = null, CancellationToken cancellationToken = default);
 
     /// <summary>One notification per file, to the center doctor who sent it.</summary>
     Task NotifyFileRejectedAsync(int examFileId, CancellationToken cancellationToken = default);

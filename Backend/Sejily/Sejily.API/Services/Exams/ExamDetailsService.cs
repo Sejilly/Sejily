@@ -73,6 +73,9 @@ public class ExamDetailsService : IExamDetailsService
             AddedToRecordAt = file.AddedToRecordAt is { } added
                 ? DateTime.SpecifyKind(added, DateTimeKind.Utc)
                 : null,
+            LinkedOrderId = file.LinkedOrderId,
+            // Orders do not exist yet, so there is no doctor name to return.
+            LinkedOrderDoctorName = null,
             Processing = new ExamProcessingView
             {
                 Status = file.ProcessingStatus == ExamProcessingStatus.NotStarted
@@ -97,84 +100,14 @@ public class ExamDetailsService : IExamDetailsService
         _ => null
     };
 
-    private static ExplanationView? BuildExplanation(Models.Entities.ExamExplanation? explanation)
-    {
-        if (explanation is null)
-        {
-            return null;
-        }
+    // The view building and the button state machine are shared with the explain
+    // endpoint (ExamExplainViews), so GET and POST always agree.
+    private static ExplanationView? BuildExplanation(Models.Entities.ExamExplanation? explanation) =>
+        ExamExplainViews.Explanation(explanation);
 
-        if (explanation.Status == ExamExplanationStatus.InsufficientData)
-        {
-            // The contract returns only the status; the button carries the message.
-            return new ExplanationView
-            {
-                Status = ExamExplanationStatus.InsufficientData,
-                Items = null,
-                OverallSummary = null,
-                Disclaimer = null,
-                GeneratedAt = null
-            };
-        }
+    private static List<ExplanationItemView>? ParseItems(string? json) =>
+        ExamExplainViews.ParseItems(json);
 
-        return new ExplanationView
-        {
-            Status = ExamExplanationStatus.Generated,
-            Items = ParseItems(explanation.ExplanationsJson),
-            OverallSummary = explanation.OverallSummary,
-            Disclaimer = explanation.Disclaimer,
-            GeneratedAt = explanation.GeneratedAt is { } at
-                ? DateTime.SpecifyKind(at, DateTimeKind.Utc)
-                : null
-        };
-    }
-
-    // ExplanationsJson is the array of { observationId, text } stored by the explain workflow.
-    private static List<ExplanationItemView>? ParseItems(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return [];
-        }
-
-        try
-        {
-            // The stored payload is written in camelCase ("observationId"), so the
-            // property names must match case-insensitively.
-            return System.Text.Json.JsonSerializer.Deserialize<List<ExplanationItemView>>(json,
-                new System.Text.Json.JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // A malformed stored payload must not break the details page; the items
-            // are skipped and the summary is still shown. B5 validates on insert.
-            return [];
-        }
-    }
-
-    // The button state machine of Spec 8.3, in order. The stored Explainable is used
-    // as is (NULL counts as false); the backend never recomputes it (OD-4).
     private static ExplainButtonView ExplainButton(Models.Entities.ExamFile file) =>
-        file.ProcessingStatus switch
-        {
-            ExamProcessingStatus.NotStarted or ExamProcessingStatus.Processing =>
-                Disabled("PROCESSING", "جاري تجهيز النتيجة"),
-            ExamProcessingStatus.Failed =>
-                Disabled("EXTRACTION_FAILED", "تعذر استخراج النتيجة"),
-            ExamProcessingStatus.LowConfidence =>
-                Disabled("LOW_CONFIDENCE", "دقة استخراج البيانات من الملف منخفضة، لا يمكن توليد شرح له."),
-            _ when file.Explainable != true =>
-                Disabled("NO_RELIABLE_DATA", "تعذر توليد الشرح لعدم كفاية البيانات، راجع ملف الـ PDF الأصلي."),
-            _ when file.Explanation is { Status: ExamExplanationStatus.InsufficientData } =>
-                Disabled("INSUFFICIENT_DATA", "تعذر توليد الشرح لعدم كفاية البيانات، راجع ملف الـ PDF الأصلي."),
-            _ when file.Explanation is { Status: ExamExplanationStatus.Generated } =>
-                new ExplainButtonView { State = ExplainButtonState.Generated, ReasonCode = null, Message = null },
-            _ => new ExplainButtonView { State = ExplainButtonState.Enabled, ReasonCode = null, Message = null }
-        };
-
-    private static ExplainButtonView Disabled(string reasonCode, string message) =>
-        new() { State = ExplainButtonState.Disabled, ReasonCode = reasonCode, Message = message };
+        ExamExplainViews.Button(file);
 }

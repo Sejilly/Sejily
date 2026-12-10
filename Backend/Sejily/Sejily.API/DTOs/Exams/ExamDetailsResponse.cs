@@ -23,6 +23,12 @@ public sealed class ExamDetailsResponse
 
     public required DateTime? AddedToRecordAt { get; init; }
 
+
+    // The linked medical order and its doctor. Both are null when the file has no linked order.
+    public required int? LinkedOrderId { get; init; }
+
+    public required string? LinkedOrderDoctorName { get; init; }
+
     public required ExamProcessingView Processing { get; init; }
 
     // Only when Success and a laboratory report; otherwise null.
@@ -76,12 +82,16 @@ public sealed class ExplanationView
     public required ExamExplanationStatus Status { get; init; }
 
     // Set only when Generated; empty for radiology (the summary carries it all).
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required List<ExplanationItemView>? Items { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required string? OverallSummary { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required string? Disclaimer { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public required DateTime? GeneratedAt { get; init; }
 }
 

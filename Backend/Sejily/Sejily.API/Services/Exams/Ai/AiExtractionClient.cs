@@ -13,6 +13,14 @@ public class AiExtractionClient : IAiExtractionClient
         PropertyNameCaseInsensitive = true
     };
 
+    // The explain route speaks snake_case JSON (observation_id, overall_summary),
+    // different from the camelCase naming of the C# models.
+    private static readonly JsonSerializerOptions ExplainOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly HttpClient _http;
 
     public AiExtractionClient(HttpClient http)
@@ -94,6 +102,35 @@ public class AiExtractionClient : IAiExtractionClient
         return (body, rawJson);
     }
 
+    public async Task<(AiExplainResponse Response, string RawJson)> ExplainAsync(
+        AiExplainRequest request, CancellationToken cancellationToken = default)
+    {
+        // The snake_case names and types of the AI contract section 6.5.
+        using var response = await _http.PostAsJsonAsync(
+            "v1/observations/explain", request, ExplainOptions, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+
+        var rawJson = await response.Content.ReadAsStringAsync(cancellationToken);
+        AiExplainResponse? body;
+        try
+        {
+            body = JsonSerializer.Deserialize<AiExplainResponse>(rawJson, ExplainOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new AiClientException("INVALID_RESPONSE", ex.Message, retryable: true,
+                (int)response.StatusCode);
+        }
+
+        if (body?.Status is null)
+        {
+            throw new AiClientException("INVALID_RESPONSE",
+                "The explain reply has no status.", retryable: true, (int)response.StatusCode);
+        }
+
+        return (body, rawJson);
+    }
+
     // Any non-success status becomes an AiClientException: the retryable flag comes
     // from the body's error object when present, otherwise from OD-1's status rules
     // (POST 429/503 retried, 400/401/413/415 never; treat 5xx as retryable too).
@@ -139,6 +176,7 @@ public class AiExtractionClient : IAiExtractionClient
             code ?? $"HTTP_{(int)response.StatusCode}",
             message ?? "The AI service returned an error without a body.",
             retryable,
-            (int)response.StatusCode);
+            (int)response.StatusCode,
+            response.Headers.RetryAfter?.Delta);
     }
 }

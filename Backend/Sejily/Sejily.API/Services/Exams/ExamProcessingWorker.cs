@@ -30,18 +30,21 @@ public class ExamProcessingWorker : BackgroundService
     private readonly IOptions<ExamProcessingOptions> _options;
     private readonly IOptions<AiServiceOptions> _aiOptions;
     private readonly ILogger<ExamProcessingWorker> _logger;
+    private readonly TimeProvider _clock;
     private readonly HashSet<int> _inFlight = new();
 
     public ExamProcessingWorker(
         IServiceScopeFactory scopeFactory,
         IOptions<ExamProcessingOptions> options,
         IOptions<AiServiceOptions> aiOptions,
-        ILogger<ExamProcessingWorker> logger)
+        ILogger<ExamProcessingWorker> logger,
+        TimeProvider? clock = null)
     {
         _scopeFactory = scopeFactory;
         _options = options;
         _aiOptions = aiOptions;
         _logger = logger;
+        _clock = clock ?? TimeProvider.System;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -242,7 +245,8 @@ public class ExamProcessingWorker : BackgroundService
                         examFileId, ex.Code);
                     var done = await HandleFailedAttemptAsync(db, audit, examFileId,
                         file.Submission.PatientId, attemptCount, ex.Code, ex.Retryable,
-                        requestId, rawJson: null, stoppingToken);
+                        requestId, rawJson: null, stoppingToken,
+                        transient: IsBusyStatus(ex.StatusCode), retryAfter: ex.RetryAfter);
                     if (done)
                     {
                         return;
@@ -250,13 +254,16 @@ public class ExamProcessingWorker : BackgroundService
 
                     continue; // retry with a fresh attempt
                 }
-                catch (HttpRequestException)
+                catch (Exception ex) when (ex is HttpRequestException
+                                           || (ex is OperationCanceledException && !stoppingToken.IsCancellationRequested))
                 {
-                    _logger.LogWarning("Exam file {ExamFileId}: submit failed with a network error.",
-                        examFileId);
+                    var networkCode = (ex is OperationCanceledException) ? "TIMEOUT" : "NETWORK_ERROR";
+                    _logger.LogWarning("Exam file {ExamFileId}: submit failed with {Code}.",
+                        examFileId, networkCode);
                     var done = await HandleFailedAttemptAsync(db, audit, examFileId,
-                        file.Submission.PatientId, attemptCount, "NETWORK_ERROR", retryable: true,
-                        requestId, rawJson: null, stoppingToken);
+                        file.Submission.PatientId, attemptCount, networkCode, retryable: true,
+                        requestId, rawJson: null, stoppingToken,
+                        transient: ex is HttpRequestException);
                     if (done)
                     {
                         return;
@@ -302,7 +309,8 @@ public class ExamProcessingWorker : BackgroundService
                         examFileId);
                     var done = await HandleFailedAttemptAsync(db, audit, examFileId,
                         file.Submission.PatientId, attemptCount, "JOB_NOT_FOUND", retryable: true,
-                        requestId, rawJson: lastRawJson, stoppingToken);
+                        requestId, rawJson: lastRawJson, stoppingToken,
+                        transient: true);
                     if (done)
                     {
                         return;
@@ -316,7 +324,8 @@ public class ExamProcessingWorker : BackgroundService
                         examFileId, ex.Code);
                     var done = await HandleFailedAttemptAsync(db, audit, examFileId,
                         file.Submission.PatientId, attemptCount, ex.Code, ex.Retryable,
-                        requestId, rawJson: lastRawJson, stoppingToken);
+                        requestId, rawJson: lastRawJson, stoppingToken,
+                        transient: IsBusyStatus(ex.StatusCode), retryAfter: ex.RetryAfter);
                     if (done)
                     {
                         return;
@@ -324,13 +333,16 @@ public class ExamProcessingWorker : BackgroundService
 
                     break;
                 }
-                catch (HttpRequestException)
+                catch (Exception ex) when (ex is HttpRequestException
+                                           || (ex is OperationCanceledException && !stoppingToken.IsCancellationRequested))
                 {
-                    _logger.LogWarning("Exam file {ExamFileId}: poll failed with a network error.",
-                        examFileId);
+                    var networkCode = (ex is OperationCanceledException) ? "TIMEOUT" : "NETWORK_ERROR";
+                    _logger.LogWarning("Exam file {ExamFileId}: poll failed with {Code}.",
+                        examFileId, networkCode);
                     var done = await HandleFailedAttemptAsync(db, audit, examFileId,
-                        file.Submission.PatientId, attemptCount, "NETWORK_ERROR", retryable: true,
-                        requestId, rawJson: lastRawJson, stoppingToken);
+                        file.Submission.PatientId, attemptCount, networkCode, retryable: true,
+                        requestId, rawJson: lastRawJson, stoppingToken,
+                        transient: ex is HttpRequestException);
                     if (done)
                     {
                         return;
@@ -587,13 +599,36 @@ public class ExamProcessingWorker : BackgroundService
         await transaction.CommitAsync(ct);
     }
 
+    // 429 and 503 mean the service is busy or down, not that the file is bad.
+    private static bool IsBusyStatus(int? statusCode) => statusCode is 429 or 503;
+
+    // The wait before the next attempt: the Retry-After value when the service sent one
+    // (capped), otherwise the configured backoff for the retry number (1 = first retry).
+    private TimeSpan RetryDelay(int retryNumber, TimeSpan? retryAfter)
+    {
+        var options = _options.Value;
+        if (retryAfter is { } wait && wait > TimeSpan.Zero)
+        {
+            return TimeSpan.FromSeconds(Math.Min(wait.TotalSeconds, Math.Max(1, options.MaxRetryAfterSeconds)));
+        }
+
+        var steps = options.RetryBackoffSeconds;
+        if (steps is null || steps.Length == 0)
+        {
+            return TimeSpan.Zero;
+        }
+
+        return TimeSpan.FromSeconds(Math.Max(0, steps[Math.Min(retryNumber, steps.Length) - 1]));
+    }
+
     // ---- step 6: the retry rule of OD-1 ----
 
     /// <summary>Returns true when the file reached its terminal Failed state.</summary>
     private async Task<bool> HandleFailedAttemptAsync(
         SejilyDbContext db, IExamAuditWriter audit, int examFileId,
         int subjectPatientId, int attemptCount, string code, bool retryable,
-        Guid requestId, string? rawJson, CancellationToken ct)
+        Guid requestId, string? rawJson, CancellationToken ct,
+        bool transient = false, TimeSpan? retryAfter = null)
     {
         // Persist the raw JSON of the last response we have, even for failed attempts.
         if (rawJson is not null)
@@ -604,16 +639,36 @@ public class ExamProcessingWorker : BackgroundService
                     .SetProperty(f => f.AiExtractionResponseJson, rawJson), ct);
         }
 
+        var current = await db.ExamFiles
+            .AsNoTracking()
+            .Where(f => f.Id == examFileId)
+            .Select(f => new { WorkplaceId = (int?)f.Submission.WorkplaceId, f.TransientRetryCount })
+            .SingleOrDefaultAsync(ct);
+        var workplaceId = current?.WorkplaceId;
+        var transientCount = current?.TransientRetryCount ?? 0;
+
         var maxRetries = _options.Value.MaxRetries;
-        if (retryable && attemptCount < 1 + maxRetries)
+        var canRetry = retryable
+            && (transient
+                ? transientCount < _options.Value.MaxTransientRetries
+                : attemptCount < 1 + maxRetries);
+        if (canRetry)
         {
             var newRequestId = Guid.NewGuid();
-            var retried = await db.ExamFiles
-                .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
-                .ExecuteUpdateAsync(u => u
-                    .SetProperty(f => f.ProcessingAttemptCount, attemptCount + 1)
-                    .SetProperty(f => f.AiRequestId, newRequestId)
-                    .SetProperty(f => f.AiJobId, (string?)null), ct);
+            // A transient problem only uses its own counter; the normal attempt count stays.
+            var retried = transient
+                ? await db.ExamFiles
+                    .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
+                    .ExecuteUpdateAsync(u => u
+                        .SetProperty(f => f.TransientRetryCount, transientCount + 1)
+                        .SetProperty(f => f.AiRequestId, newRequestId)
+                        .SetProperty(f => f.AiJobId, (string?)null), ct)
+                : await db.ExamFiles
+                    .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
+                    .ExecuteUpdateAsync(u => u
+                        .SetProperty(f => f.ProcessingAttemptCount, attemptCount + 1)
+                        .SetProperty(f => f.AiRequestId, newRequestId)
+                        .SetProperty(f => f.AiJobId, (string?)null), ct);
             if (retried == 0)
             {
                 return true; // someone else finalized it; stop
@@ -623,13 +678,17 @@ public class ExamProcessingWorker : BackgroundService
                 AuditAction.ExamProcessingAttemptFailed,
                 examFileId,
                 subjectPatientId,
-                details: new { attempt = attemptCount + 1, code, requestId = newRequestId.ToString("D") });
+                workplaceId,
+                details: new { attempt = attemptCount, code, requestId = requestId.ToString("D"), transient });
             await db.SaveChangesAsync(ct);
+
+            // Wait before the next attempt so a busy or restarting AI service can recover.
+            await Task.Delay(RetryDelay(transient ? transientCount + 1 : attemptCount, retryAfter), ct);
             return false;
         }
 
         // Hoisted: DateTime.SpecifyKind is not translatable inside an expression tree.
-        var failedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
+        var failedAt = _clock.GetUtcNow().UtcDateTime;
         var failed = await db.ExamFiles
             .Where(f => f.Id == examFileId && f.ProcessingStatus == ExamProcessingStatus.Processing)
             .ExecuteUpdateAsync(u => u
@@ -644,7 +703,8 @@ public class ExamProcessingWorker : BackgroundService
             AuditAction.ExamProcessingFailed,
             examFileId,
             subjectPatientId,
-            details: new { attempt = attemptCount, code });
+            workplaceId,
+            details: new { attempt = attemptCount, code, requestId = requestId.ToString("D") });
         await db.SaveChangesAsync(ct);
         return true;
     }

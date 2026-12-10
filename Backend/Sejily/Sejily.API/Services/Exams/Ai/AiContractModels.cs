@@ -170,12 +170,14 @@ public sealed class AiError
 /// </summary>
 public sealed class AiClientException : Exception
 {
-    public AiClientException(string code, string? message, bool retryable, int? statusCode)
+    public AiClientException(string code, string? message, bool retryable, int? statusCode,
+        TimeSpan? retryAfter = null)
         : base($"AI service error {code} (HTTP {statusCode?.ToString() ?? "-"}): {message}")
     {
         Code = code;
         Retryable = retryable;
         StatusCode = statusCode;
+        RetryAfter = retryAfter;
     }
 
     public string Code { get; }
@@ -183,4 +185,7 @@ public sealed class AiClientException : Exception
     public bool Retryable { get; }
 
     public int? StatusCode { get; }
+
+    // From the Retry-After header (in seconds), when the service sent one.
+    public TimeSpan? RetryAfter { get; }
 }

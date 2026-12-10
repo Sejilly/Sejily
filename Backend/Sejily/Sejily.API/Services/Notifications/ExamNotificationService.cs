@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text;
 using Sejily.API.Application.AccessRequests;
 using Sejily.API.Data;
 using Sejily.API.Models.Enums.Notifications;
@@ -21,7 +23,7 @@ public class ExamNotificationService : IExamNotificationService
         _guardianship = guardianship;
     }
 
-    public async Task NotifyFilesReceivedAsync(int submissionId, CancellationToken cancellationToken = default)
+    public async Task NotifyFilesReceivedAsync(int submissionId, Guid? sourceOutboxId = null, CancellationToken cancellationToken = default)
     {
         var submission = await _db.ExamSubmissions
             .Where(s => s.Id == submissionId)
@@ -41,6 +43,7 @@ public class ExamNotificationService : IExamNotificationService
                 recipient,
                 subjectPatientId,
                 requestId: null,
+                sourceOutboxId: sourceOutboxId is null ? null : RecipientSourceId(sourceOutboxId.Value, recipient),
                 submissionId: submissionId,
                 cancellationToken: cancellationToken);
         }
@@ -73,5 +76,11 @@ public class ExamNotificationService : IExamNotificationService
             submissionId: file.SubmissionId,
             examFileId: examFileId,
             cancellationToken: cancellationToken);
+    }
+
+    private static Guid RecipientSourceId(Guid sourceId, int recipientUserId)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{sourceId:N}:{recipientUserId}"));
+        return new Guid(hash[..16]);
     }
 }
