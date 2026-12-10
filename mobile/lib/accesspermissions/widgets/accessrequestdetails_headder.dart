@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:mobile/accesspermissions/cubitstates/cibitstateonerequst/cubit.dart';
 import 'package:mobile/accesspermissions/cubitstates/cubitstatesallrequist/cubit.dart';
-import 'package:mobile/accesspermissions/widgets/accesspermissions_card.dart';
 import 'package:mobile/navigationbar.dart';
 
 class AccessrequestdetailsHeadder extends StatelessWidget {

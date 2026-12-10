@@ -10,7 +10,7 @@ import 'package:mobile/accesspermissions/widgets/Determiningvalidityperiod.dart'
 import 'package:mobile/accesspermissions/widgets/accessrequestdetails_card.dart';
 import 'package:mobile/accesspermissions/widgets/accessrequestdetails_headder.dart';
 import 'package:mobile/accesspermissions/widgets/approved_validity_period_card.dart';
-import 'package:mobile/accesspermissions/pages/buttonsheet.dart';
+import 'package:mobile/buttonsheet.dart';
 import 'package:mobile/accesspermissions/widgets/rejectUndoBanner.dart';
 import 'package:mobile/accesspermissions/widgets/textfeild.dart';
 import 'package:mobile/auth/pages/auth_type_screen.dart';
@@ -28,6 +28,7 @@ class AccessrequestdetailsScreen extends StatefulWidget {
 }
 
 class _AccessrequestdetailsScreenState extends State<AccessrequestdetailsScreen> {
+  bool _busy=false;
    String _actionmassege(Actionaccess Action){
               switch (Action){
                 
@@ -44,8 +45,16 @@ class _AccessrequestdetailsScreenState extends State<AccessrequestdetailsScreen>
  }
 
  Future<void> _run( Future<Actionaccess> Function() action,VoidCallback onsuccess)async{
+    if(_busy)return;
+  setState(() {
+    _busy=true;
+  });
   final _action =await action();
   if(!mounted)return;
+  setState(() {
+    _busy=false;
+  });
+  
   if(_action==Actionaccess.success) {
     onsuccess();
   } else {
@@ -134,7 +143,7 @@ class _AccessrequestdetailsScreenState extends State<AccessrequestdetailsScreen>
          debugPrint('POP didPop=$didPop tab=${widget.status}');
         _listCubit.load(widget.status);
         if(!didPop){
-          Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder: (_)=>const Navigationbar()), (route)=>false);
+          Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder: (_)=> Navigationbar()), (route)=>false);
         }
       },
       child: SafeArea(
@@ -229,7 +238,7 @@ status: ${i.status}
                                     children: [
                                       SvgPicture.asset('assets/images/icons/accesspermissions/pageaccessrequestdetails/Frame ${isaccepted||isExtended||isregected||isRevoked?2:1}.svg'),
                                       const SizedBox(width: 8,),
-                                      Expanded(child: Text(isregected?'تم رفض الطلب بنجاح': isaccepted&&!isExtended ?'تم قبول طلب د. أحمد سمير بنجاح.':isexpierd?'انتهت صلاحية الطلب. تواصل مع الطبيب لإرسال طلب جديد' :isExtended?'تم تمديد مدة الصلاحية بنجاح.':isRevoked?'تم الغاء الوصول بنجاح':'هذا الطلب  ينتهي خلال ${Functionstimedate.remaningtext((item.accessExpiresAt??item.sentAt.add(const Duration(hours: 48))).difference(DateTime.now()))} من الآن!',style: TextStyle(color: Color(isaccepted||isExtended||isregected||isRevoked?0xff0B192C: 0xff475569)),))],
+                                      Expanded(child: Text(isregected?'تم رفض الطلب بنجاح': isaccepted&&!isExtended ?'تم قبول طلب د. ${item.doctorname} بنجاح.':isexpierd?'انتهت صلاحية الطلب. تواصل مع الطبيب لإرسال طلب جديد' :isExtended?'تم تمديد مدة الصلاحية بنجاح.':isRevoked?'تم الغاء الوصول بنجاح':'هذا الطلب  ينتهي خلال ${Functionstimedate.remaningtext((item.accessExpiresAt??item.sentAt.add(const Duration(hours: 48))).difference(DateTime.now()))} من الآن!',style: TextStyle(color: Color(isaccepted||isExtended||isregected||isRevoked?0xff0B192C: 0xff475569)),))],
                                   ) ,)),
                               )
                               ,

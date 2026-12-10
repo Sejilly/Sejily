@@ -22,11 +22,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   final _scroll=ScrollController();
   bool isempty=false;
   bool _refreshing=false;
-    Widget? page(int? requestId,String type){
-    if((requestId==null || type.isEmpty)){return null;}
+    Widget? page(int? requestId,String type, int?submissionId){
+    if(((requestId==null&&submissionId==null )|| type.isEmpty)){return null;}
 
     switch(type){
+      case 'ExamFilesReceived':
+      return Navigationbar(currentindex: 2,);
       case'EmergencyAccess':
+      if(requestId==null)return null;
       return Emergencyrequistdetails(accessRequestId: requestId,);
       case 'AccessRequested':
       case 'AccessExpired':
@@ -34,15 +37,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'AccessExtended':
       case 'RequestAccepted':
       case 'RequestExpired':
+      if(requestId==null)return null;
       return AccessrequestdetailsScreen(accessRequestId: requestId,);
       default:
       return null;}}
-  Future<void> _open(String type,int? requestId,int?subjectid)async{
- final pages=page(requestId, type);
+  Future<void> _open(String type,int? requestId,int?subjectid,int?submissionId,)async{
+ final pages=page(requestId, type,submissionId);
  if(pages==null)return;
   final ok=await context.read<Cubiteauth>().ensureAccount(subjectid);
     if(ok&&mounted)
-{Navigator.push(context, PageRouteBuilder(
+{  final route=PageRouteBuilder(
               transitionDuration: const Duration(milliseconds: 300),
               reverseTransitionDuration: const Duration(milliseconds: 300),
               transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -51,9 +55,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: child,);
                   
               },
-              pageBuilder:(_, __, ___)=>pages));
+              pageBuilder:(_, __, ___)=>pages);
+
+  if(type=='ExamFilesReceived') {
+  Navigator.pushAndRemoveUntil(context,route ,(route)=>false);
+}else
+{Navigator.push(context, route);
               
-  }}
+  }}}
   @override
   void initState() {
     super.initState();
@@ -112,7 +121,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         
                     },
                     pageBuilder:(_, animation, animationn){
-                      return const Navigationbar();
+                      return  Navigationbar();
                       
                     } ));
                                             } ,
@@ -242,7 +251,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                              ontap: ()async {
                                await cubit.markread(item: cubit.notifications[index]);
                                if(!mounted)return;
-                               await _open(cubit.notifications[index].type,cubit.notifications[index].requestId,cubit.notifications[index].subjectPatientId);
+                               await _open(cubit.notifications[index].type,cubit.notifications[index].requestId,cubit.notifications[index].subjectPatientId,cubit.notifications[index].submissionId);
                                
                              },),
                              

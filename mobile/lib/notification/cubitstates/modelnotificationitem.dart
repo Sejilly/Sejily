@@ -4,10 +4,10 @@ class Notificationitem{
   final bool isRead;
   final DateTime createdAt;
   final int? requestId;
-  final int? subjectPatientId;
-  Notificationitem( {required this.id,required this.type,required this.title,required this.body,required this.isRead,required this.createdAt, this.requestId, this.subjectPatientId});
+  final int? subjectPatientId,submissionId,examFileId;
+  Notificationitem({ this.submissionId, this.examFileId,required this.id,required this.type,required this.title,required this.body,required this.isRead,required this.createdAt, this.requestId, this.subjectPatientId});
   Notificationitem copyWith({bool? isRead})=>Notificationitem
-  (id: id, type: type, title: title, body: body, isRead: isRead??this.isRead, createdAt: createdAt,requestId: requestId,subjectPatientId: subjectPatientId);
+  (id: id, type: type,examFileId: examFileId,submissionId: submissionId ,title: title, body: body, isRead: isRead??this.isRead, createdAt: createdAt,requestId: requestId,subjectPatientId: subjectPatientId);
   factory Notificationitem.fromjson(Map<String,dynamic> item)=>
   Notificationitem(
   id:item['id'],
@@ -17,5 +17,7 @@ class Notificationitem{
     isRead: item['isRead'], 
   createdAt:DateTime.parse(item['createdAt']).toLocal() ,
   requestId: item['requestId'] ,
-  subjectPatientId: item['subjectPatientId'] );
+  subjectPatientId: item['subjectPatientId'] ,
+  examFileId: item['examFileId'],
+  submissionId: item['submissionId']);
 }

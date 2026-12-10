@@ -31,6 +31,9 @@ class Functionstimedate {
     else if(t.inMinutes<11 &&t.inMinutes>1){return 'سينتهي بعد ${t.inMinutes} دقائق';}
     return'سينتهي بعد ${t.inMinutes} دقيقة';
   }
+  static String dateslassh(DateTime date){
+  return '${date.day}/${date.month}/${date.year}';
+}
 }
 
  

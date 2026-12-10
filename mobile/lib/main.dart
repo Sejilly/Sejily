@@ -1,5 +1,4 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/accesspermissions/cubitstates/cibitstateonerequst/cubit.dart';
@@ -8,6 +7,8 @@ import 'package:mobile/accesspermissions/cubitstates/cubitstatesallrequist/cubit
 import 'package:mobile/auth/cubitstates.dart/cubite.dart';
 import 'package:mobile/auth/model/icd11servece.dart';
 import 'package:mobile/homepag/cubitstate/banner/cubit.dart';
+import 'package:mobile/medical_checkups/cubitstates/incomingexamination/incomingeximanitioncubit.dart';
+import 'package:mobile/medical_checkups/cubitstates/mytest/mytestcubit.dart';
 import 'package:mobile/notification/cubitstates/cubit.dart';
 import 'package:mobile/splash.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -39,7 +40,11 @@ Widget build(BuildContext context) {
        BlocProvider(create: (_)=>Accesspermissionscubit(),),
        BlocProvider(create: (_)=>Bannercubit(),),
        BlocProvider(create: (_)=>OneAccessRequestCubit(),),
-       BlocProvider(create: (_)=>Emergencycubit(),),], 
+       BlocProvider(create: (_)=>Emergencycubit(),),
+       BlocProvider(create: (_)=>Incomingeximanitioncubit(),),
+       BlocProvider(create: (_)=>Mytestscubit(),),
+       
+       ], 
     child:   MaterialApp(
     navigatorKey: navKey,
     debugShowCheckedModeBanner: false,
