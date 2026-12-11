@@ -55,7 +55,7 @@ class _HomeheaderState extends State<Homeheader> {
               ],
             ),
             const Spacer(),
-            TextButton(onPressed: (){context.read<Cubiteauth>().logout();Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_)=>AuthTypeScreen()), (route)=>false);}, child: Text('تسجيل خروج')),
+            TextButton(onPressed: (){context.read<Cubiteauth>().logout();Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_)=>const AuthTypeScreen()), (route)=>false);}, child: Text('تسجيل خروج',style: TextStyle(color: Color(0xff334155)),)),
             GestureDetector(
               onTap:(){
                 Navigator.push(context, PageRouteBuilder(
