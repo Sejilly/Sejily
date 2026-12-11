@@ -7,5 +7,7 @@ public enum MedicalWorkplaceType
     PrivateHospital = 2,
     PrivateClinic = 3,
     MedicalCenter = 4,
-    RadiologyAndLaboratoryCenter = 5
+    RadiologyAndLaboratoryCenter = 5,
+    Pharmacy=5,
+
 }
