@@ -5,6 +5,16 @@ class Labresultcard extends StatelessWidget {
   final LabResultitem item;
   final String? explain;
   const Labresultcard({super.key, required this.item, this.explain});
+  List<InlineSpan>  unittrxt(String unit){
+    final m=RegExp(r'^(.*?)\^(-?\d+)(.*)$').firstMatch(unit);
+    if(m==null)
+    {return [TextSpan(text:" ${item.unit}",style: const TextStyle(color: Color(0xff0B192C),fontWeight: FontWeight.w600,),)];}
+    return [TextSpan(text:" ${m.group(1)}",style: const TextStyle(color: Color(0xff0B192C),fontWeight: FontWeight.w600,),),
+    WidgetSpan(alignment: PlaceholderAlignment.top,
+      child:Text("${m.group(2)}",style: const TextStyle(color: Color(0xff0B192C),fontWeight: FontWeight.w600,fontSize: 9.1),) ),
+      if(m.group(3)!=null)
+     TextSpan(text:"${m.group(3)}",style: const TextStyle(color: Color(0xff0B192C),fontWeight: FontWeight.w600,),), ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +37,7 @@ class Labresultcard extends StatelessWidget {
                       TextSpan(text:  item.value,style: const TextStyle(color: Color(0xff475569),fontSize: 12,fontWeight: FontWeight.w400),
                     children: [
                       if(item.unit!=null)
-                      TextSpan(text:" ${item.unit}",style: const TextStyle(color: Color(0xff0B192C),fontWeight: FontWeight.w600,),)]))
+                     ... unittrxt(item.unit!) ]))
                   ],
                 ),
                 const SizedBox(height: 8,),

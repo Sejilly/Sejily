@@ -31,7 +31,7 @@ class Pdfserver {
       options:Options(responseType: ResponseType.bytes, headers: {'Accept': 'application/pdf'},) );
       final bytes=responce.data;
       if(bytes==null||bytes.isEmpty)return Pfdresult.error;
-      final name=_namefile(responce.headers)??'$filename${DateTime.now().millisecondsSinceEpoch}';
+      final name=_namefile(responce.headers)??filename ;
       final safename=name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
       if (kIsWeb) {
       final  blob=html.Blob([Uint8List.fromList(bytes)],'application/pdf');
