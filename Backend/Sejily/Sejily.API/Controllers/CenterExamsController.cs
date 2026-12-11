@@ -961,14 +961,14 @@ public class CenterExamsController : ControllerBase
 
     private static string MaskNationalId(string nationalId)
     {
-        if (string.IsNullOrWhiteSpace(nationalId) ||
-            nationalId.Length < 4)
-        {
-            return "****";
-        }
+        if (string.IsNullOrWhiteSpace(nationalId))
+            return "**************";
 
-        return new string('*', nationalId.Length - 4) +
-               nationalId[^4..];
+        if (nationalId.Length <= 4)
+            return new string('*', nationalId.Length);
+
+        return new string('*', nationalId.Length - 4)
+               + nationalId[^4..];
     }
 
 
@@ -979,18 +979,17 @@ public class CenterExamsController : ControllerBase
     private static string MaskName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
-        {
             return "****";
-        }
 
         var parts = name.Split(
             ' ',
             StringSplitOptions.RemoveEmptyEntries);
 
-        return string.Join(" ",
-            parts.Select(part =>
-                part.Length <= 1
-                    ? "*"
-                    : part[0] + new string('*', part.Length - 1)));
+        if (parts.Length == 1)
+            return parts[0];
+
+        return parts[0] + " " + string.Join(" ",
+            parts.Skip(1).Select(part =>
+                part[0] + new string('*', part.Length - 1)));
     }
 }
