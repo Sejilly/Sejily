@@ -76,7 +76,9 @@ class Verticationpagecubit extends Cubit<Verticationstates>{
   }
    Future<ActionVertication> reject({required int fileId})async{
     try{
-     await server.post('/api/exam-files/patient/files/$fileId/reject');
+     await server.post('/api/exam-files/patient/files/$fileId/reject',data: {
+  "confirmed": true
+});
       return ActionVertication.success;
     }catch(e){
       

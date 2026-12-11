@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile/auth/cubitstates.dart/cubite.dart';
+import 'package:mobile/auth/pages/auth_type_screen.dart';
 import 'package:mobile/notification/cubitstates/cubit.dart';
 import 'package:mobile/notification/pages/notificationsScreen.dart';
 
@@ -53,7 +54,8 @@ class _HomeheaderState extends State<Homeheader> {
                   ],),
               ],
             ),
-            Spacer(),
+            const Spacer(),
+            TextButton(onPressed: (){context.read<Cubiteauth>().logout();Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_)=>AuthTypeScreen()), (route)=>false);}, child: Text('تسجيل خروج')),
             GestureDetector(
               onTap:(){
                 Navigator.push(context, PageRouteBuilder(
