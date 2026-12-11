@@ -33,7 +33,7 @@ class _MytestsState extends State<Mytests> {
                        {return LayoutBuilder(builder:(context, constraints) =>
            SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
            child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight),
-           child: const Expanded(child: const Emptycard( title: 'لا توجد فحوصات في سجلك بعد', description: 'بمجرد تأكيد الفحوصات المرسلة من المراكز الطبية، ستظهر هنا لتتمكن من الرجوع إليها في أي وقت.',)),),),);}
+           child: const Center(child: const Emptycard( title: 'لا توجد فحوصات في سجلك بعد', description: 'بمجرد تأكيد الفحوصات المرسلة من المراكز الطبية، ستظهر هنا لتتمكن من الرجوع إليها في أي وقت.',)),),),);}
 
   
             return ListView.builder(
