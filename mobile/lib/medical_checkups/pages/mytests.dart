@@ -30,7 +30,12 @@ class _MytestsState extends State<Mytests> {
         child: BlocBuilder<Mytestscubit,Mytestsstates>(builder: (context,state){
           if(state is MytestsLoded ){
              if(state.item.isEmpty)
-            {return const Emptycard( title: 'لا توجد فحوصات في سجلك بعد', description: 'بمجرد تأكيد الفحوصات المرسلة من المراكز الطبية، ستظهر هنا لتتمكن من الرجوع إليها في أي وقت.',);}
+                       {return LayoutBuilder(builder:(context, constraints) =>
+           SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
+           child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight),
+           child: const Expanded(child: const Emptycard( title: 'لا توجد فحوصات في سجلك بعد', description: 'بمجرد تأكيد الفحوصات المرسلة من المراكز الطبية، ستظهر هنا لتتمكن من الرجوع إليها في أي وقت.',)),),),);}
+
+  
             return ListView.builder(
               physics: AlwaysScrollableScrollPhysics(),
               itemCount: state.item.length,

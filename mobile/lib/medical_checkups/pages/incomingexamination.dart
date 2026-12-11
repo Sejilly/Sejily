@@ -39,7 +39,10 @@ class _IncomingexaminationState extends State<Incomingexamination> {
       child: BlocBuilder<Incomingeximanitioncubit,Incomingeximanitionstates>(builder: (context,state){
         if(state is IncomingeximanitionLoded ){
            if(state.item.isEmpty)
-          {return const Emptycard( title: 'لا توجد ملفات جديدة للمراجعة', description: 'عند إرسال تحليل أو أشعة جديدة من أي مركز طبي، ستصلك هنا لتأكيد أنها تخصك قبل إضافتها لسجلك.',);}
+          {return LayoutBuilder(builder:(context, constraints) =>
+           SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
+           child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight),
+           child: const Expanded(child: Emptycard( title: 'لا توجد ملفات جديدة للمراجعة', description: 'عند إرسال تحليل أو أشعة جديدة من أي مركز طبي، ستصلك هنا لتأكيد أنها تخصك قبل إضافتها لسجلك.',)),),),);}
           WidgetsBinding.instance.addPostFrameCallback((timeStamp) =>_scrolletarget() ,);
           bool hastarget=widget.isnotification&&state.item.any((e)=>e.submissionId==widget.submissionId);
           return ListView(
