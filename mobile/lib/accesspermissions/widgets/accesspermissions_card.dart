@@ -30,6 +30,7 @@ class AccesspermissionsCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: GestureDetector(
+         behavior: HitTestBehavior.opaque,
         onTap: () {
           Navigator.push(context, PageRouteBuilder(
                                       transitionDuration: const Duration(milliseconds: 300),

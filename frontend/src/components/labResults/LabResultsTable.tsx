@@ -14,6 +14,8 @@ type Props = {
   rows: LabSubmission[];
   loading: boolean;
   onView: (s: LabSubmission) => void;
+  /** Row to emphasise (opened from a notification). */
+  highlightId?: string | null;
 };
 
 const EMPTY_TEXT = "لا توجد فحوصات مطابقة.";
@@ -26,7 +28,7 @@ function Empty() {
   );
 }
 
-function CardList({ rows, loading, onView }: Props) {
+function CardList({ rows, loading, onView, highlightId }: Props) {
   if (loading) {
     return (
       <ul className="space-y-3" aria-hidden>
@@ -45,7 +47,14 @@ function CardList({ rows, loading, onView }: Props) {
   return (
     <ul className="space-y-3">
       {rows.map((s) => (
-        <li key={s.id} className="space-y-3 rounded-xl border border-border-disabled bg-white p-4">
+        <li
+          key={s.id}
+          data-submission-id={s.id}
+          className={cn(
+            "space-y-3 rounded-xl border p-4 transition-colors duration-500",
+            s.id === highlightId ? "border-brand-blue bg-[#E3EEF9]" : "border-border-disabled bg-white",
+          )}
+        >
           <p className="text-sm font-semibold text-ink">{s.patientName}</p>
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
@@ -79,7 +88,7 @@ function CardList({ rows, loading, onView }: Props) {
   );
 }
 
-function DataTable({ rows, loading, onView }: Props) {
+function DataTable({ rows, loading, onView, highlightId }: Props) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border-disabled">
       <table className="w-full border-collapse text-xs text-ink">
@@ -121,7 +130,14 @@ function DataTable({ rows, loading, onView }: Props) {
 
           {!loading &&
             rows.map((s, i) => (
-              <tr key={s.id} className={cn("text-sm font-normal text-ink", i % 2 ? "bg-surface" : "bg-white")}>
+              <tr
+                key={s.id}
+                data-submission-id={s.id}
+                className={cn(
+                  "text-sm font-normal text-ink transition-colors duration-500",
+                  s.id === highlightId ? "bg-[#E3EEF9]" : i % 2 ? "bg-surface" : "bg-white",
+                )}
+              >
                 <td className="px-4 py-3.5 lg:px-5">{s.patientName}</td>
                 <td className="px-4 py-3.5 lg:px-5">
                   <span dir="ltr" className="inline-block tabular-nums">{s.nationalId}</span>

@@ -1,22 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LuSend } from "react-icons/lu";
 import { LabFilterBar } from "./LabFilterBar";
 import { LabResultsTable } from "./LabResultsTable";
 import { SubmissionDetailsModal } from "./SubmissionDetailsModal";
 import { Toast, type ToastData } from "@/components/access/Toast";
 import { normalizeArabic, parseUtc } from "@/features/access/format";
-import type { LabFilters, LabSubmission } from "@/features/labResults/types";
+import type { LabFile, LabFilters, LabSubmission } from "@/features/labResults/types";
 import { ApiError } from "@/lib/api/client";
-import { listSubmissions } from "@/lib/api/labResults";
+import { fetchLabFile, getSubmissionDetails, listSubmissions } from "@/lib/api/labResults";
 import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { ROUTES } from "@/lib/routes";
 
 const EMPTY_FILTERS: LabFilters = { query: "", sort: "", workplace: ""};
 const LOAD_FAILED = "تعذر تحميل سجل الفحوصات.";
+const FILES_FAILED = "تعذر تحميل ملفات هذه العملية.";
+const OPEN_FAILED = "تعذر فتح الملف.";
+
+/** Result of loading one submission. `row` lets a submission that is not in the table (yet) still be opened. */
+type DetailsState = { id: string; row?: LabSubmission; files?: LabFile[]; error?: string };
 
 export function LabResultsHistory() {
   const [submissions, setSubmissions] = useState<LabSubmission[]>([]);
@@ -26,10 +30,14 @@ export function LabResultsHistory() {
   const [filters, setFilters] = useState<LabFilters>({ ...EMPTY_FILTERS });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [detailsState, setDetailsState] = useState<DetailsState | null>(null);
+  const [detailsKey, setDetailsKey] = useState(0);
+  const [openingFileId, setOpeningFileId] = useState<string | null>(null);
 
   const router = useRouter();
   const params = useSearchParams();
   const submissionParam = params.get("submission");
+  const fileParam = params.get("file");
 
   const retry = useCallback(() => {
     setLoading(true);
@@ -64,13 +72,10 @@ export function LabResultsHistory() {
   const [dismissed, setDismissed] = useState<string | null>(null);
   if (!submissionParam && dismissed) setDismissed(null);
 
-  const closeModal = useCallback(() => {
-    setSelectedId(null);
-    if (submissionParam) {
-      setDismissed(submissionParam);
-      router.replace(ROUTES.labResults);
-    }
-  }, [submissionParam, router]);
+  // After a notification-opened popup is closed, keep its row highlighted for a few seconds.
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const flashTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
   const workplaceNames = useMemo(() => [...new Set(submissions.map((s) => s.workplace))], [submissions]);
 
@@ -87,9 +92,43 @@ export function LabResultsHistory() {
   }, [submissions, filters]);
 
   const fromLink = submissionParam && submissionParam !== dismissed ? submissionParam : null;
-  const selected = submissions.find((s) => s.id === (selectedId ?? fromLink)) ?? null;
+  const targetId = selectedId ?? fromLink;
+  const openedByLink = Boolean(fromLink) && !selectedId;
 
-  const invalidLink = Boolean(fromLink) && !loading && !loadError && !selected;
+  const closeModal = useCallback(() => {
+    if (openedByLink && targetId) {
+      setFlashId(targetId);
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setFlashId(null), 4000);
+    }
+    setSelectedId(null);
+    setDetailsState(null);
+    if (submissionParam) {
+      setDismissed(submissionParam);
+      router.replace(ROUTES.labResults);
+    }
+  }, [openedByLink, targetId, submissionParam, router]);
+
+  // Files and their statuses come from the Details endpoint, loaded when a submission is opened.
+  // Details also carry the row's own data, so a notification can open a submission that isn't in the table.
+  useEffect(() => {
+    if (!targetId) return;
+    const ctrl = new AbortController();
+    getSubmissionDetails(targetId, ctrl.signal)
+      .then(({ files, ...row }) => setDetailsState({ id: targetId, row, files }))
+      .catch((e: unknown) => {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setDetailsState({ id: targetId, error: e instanceof ApiError ? e.message : FILES_FAILED });
+      });
+    return () => ctrl.abort();
+  }, [targetId, detailsKey]);
+  const details = detailsState?.id === targetId ? detailsState : null;
+  const selected = submissions.find((s) => s.id === targetId) ?? details?.row ?? null;
+  const activeId = selected?.id ?? null;
+
+  // The link points at a submission this doctor can't open (deleted / not theirs): say so and clear the URL.
+  const invalidLink = openedByLink && !selected && Boolean(details?.error);
+
   const activeToast: ToastData | null =
     toast ?? (invalidLink ? { message: "هذه العملية غير متاحة حالياً", tone: "error" } : null);
   const handleToastDone = useCallback(() => {
@@ -97,9 +136,49 @@ export function LabResultsHistory() {
     if (invalidLink) router.replace(ROUTES.labResults);
   }, [invalidLink, router]);
 
-  const handleOpenFile = useCallback(() => {
-    setToast({ message: "معاينة الملف ستتاح عند ربط الخدمة", tone: "info" });
+  // Bring the row a notification points to into view (the popup opens over it).
+  const highlightRowId = openedByLink ? targetId : flashId;
+  useEffect(() => {
+    if (!highlightRowId || loading) return;
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-submission-id="${highlightRowId}"]`)].find(
+      (e) => e.offsetParent !== null,
+    );
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [highlightRowId, loading]);
+
+  const retryDetails = useCallback(() => {
+    setDetailsState(null);
+    setDetailsKey((k) => k + 1);
   }, []);
+
+  // The PDF is protected by the Bearer token, so it is downloaded with fetch and shown from a blob URL.
+  const handleOpenFile = useCallback(
+    async (file: LabFile) => {
+      if (!activeId || openingFileId) return;
+      // Open the tab inside the click itself (popup blockers allow that), then point it at the PDF once downloaded.
+      const tab = window.open("", "_blank");
+      tab?.document.write('<p dir="rtl" style="font-family:sans-serif;padding:24px">جارٍ تحميل الملف...</p>');
+      setOpeningFileId(file.id);
+      try {
+        const blob = await fetchLabFile(activeId, file.id);
+        const url = URL.createObjectURL(blob);
+        if (tab) tab.location.href = url;
+        else {
+          const a = document.createElement("a"); // popup was blocked: fall back to a download
+          a.href = url;
+          a.download = file.name;
+          a.click();
+        }
+        window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
+      } catch (e) {
+        tab?.close();
+        setToast({ message: e instanceof ApiError ? e.message : OPEN_FAILED, tone: "error" });
+      } finally {
+        setOpeningFileId(null);
+      }
+    },
+    [activeId, openingFileId],
+  );
 
   return (
     <div className="mx-auto w-full max-w-360 space-y-6">
@@ -137,12 +216,17 @@ export function LabResultsHistory() {
           </button>
         </div>
       ) : (
-        <LabResultsTable rows={rows} loading={loading} onView={(s) => setSelectedId(s.id)} />
+        <LabResultsTable rows={rows} loading={loading} onView={(s) => setSelectedId(s.id)} highlightId={highlightRowId} />
       )}
 
       <SubmissionDetailsModal
         key={selected?.id ?? "none"}
         submission={selected}
+        files={details?.files ?? null}
+        error={details?.error}
+        highlightFileId={openedByLink ? fileParam : null}
+        onRetry={retryDetails}
+        openingFileId={openingFileId}
         onClose={closeModal}
         onOpenFile={handleOpenFile}
       />

@@ -1,26 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:mobile/accesspermissions/cubitstates/cibitstateonerequst/cubit.dart';
 import 'package:mobile/accesspermissions/pages/accesspermissions_screen.dart';
 import 'package:mobile/auth/pages/guardian_signup/guardian_signup.dart';
 import 'package:mobile/homepag/cubitstate/banner/cubit.dart';
 import 'package:mobile/homepag/homeScreen.dart';
 import 'package:mobile/main.dart';
-import 'package:mobile/medical_checkups/medical_checkups_screen.dart';
+import 'package:mobile/medical_checkups/pages/medical_checkups_screen.dart';
 import 'package:mobile/notification/cubitstates/cubit.dart';
 import 'package:mobile/notification/push_service.dart';
 
 
+
 class Navigationbar extends StatefulWidget {
-  const Navigationbar({super.key});
+  final int currentindex;
+  final bool isnotification;
+  final int?submissionId;
+   const Navigationbar({this.isnotification=false,this.submissionId ,this.currentindex=0, super.key});
 
   @override
   State<Navigationbar> createState() => _NavigationbarState();
 }
 
 class _NavigationbarState extends State<Navigationbar> {
-  int crruntindex=0;  
+  late int currentindex;
   int index=0;
   @override
   void initState() {
@@ -28,7 +31,7 @@ class _NavigationbarState extends State<Navigationbar> {
     // TODO: implement initState
     final n=context.read<Notificationcubit>();
     final banner=context.read<Bannercubit>();
-    
+    currentindex=widget.currentindex;
     n.readcount();
     n.starttimer();
     banner.starttimer();   
@@ -37,25 +40,25 @@ class _NavigationbarState extends State<Navigationbar> {
   
   @override
   Widget build(BuildContext context) {
-    List pages=[HomeScreen(fun: () { setState(() {crruntindex=1; index=2;}); },),AccesspermissionsScreen(index: index,),const MedicalCheckupsScreen(),GuardianSignup()];
+    List pages=[HomeScreen(fun: () { setState(() {currentindex=1; index=2;}); },),AccesspermissionsScreen(index: index,), MedicalCheckupsScreen(submissionId: widget.submissionId,isnotification: widget.isnotification,),GuardianSignup()];
     return Scaffold(
       backgroundColor: Color(0xffF8FAFC),
-      body: pages[crruntindex],
+      body: pages[currentindex],
      bottomNavigationBar:  DecoratedBox(
   
        decoration: BoxDecoration(
-        color: Color(0xffffffff),
-        borderRadius: BorderRadius.only(topLeft: Radius.circular(20),topRight: Radius.circular(20)),
+        color: const Color(0xffffffff),
+        borderRadius: const BorderRadius.only(topLeft: Radius.circular(20),topRight: Radius.circular(20)),
         boxShadow: [
         BoxShadow(
-          color: Color(0xff000000).withOpacity(0.05),
+          color: const Color(0xff000000).withOpacity(0.05),
             blurRadius:15,
           
             ),
         
        ]),
        child: ClipRRect(
-        borderRadius: BorderRadius.only(topLeft: Radius.circular(20),topRight: Radius.circular(20)),
+        borderRadius: const BorderRadius.only(topLeft: Radius.circular(20),topRight: Radius.circular(20)),
          child: Padding(
 
            padding: const EdgeInsets.symmetric(vertical: 12),
@@ -67,21 +70,21 @@ class _NavigationbarState extends State<Navigationbar> {
              child: BottomNavigationBar(
               
                 type: BottomNavigationBarType.fixed,
-                currentIndex: crruntindex,
+                currentIndex: currentindex,
                 elevation: 0,
-                backgroundColor: Color(0xffffffff),
-                selectedItemColor: Color(0xff2B6CB0),
-                unselectedItemColor: Color(0xff94A3B8),
+                backgroundColor: const Color(0xffffffff),
+                selectedItemColor: const Color(0xff2B6CB0),
+                unselectedItemColor: const Color(0xff94A3B8),
                 selectedFontSize: 12,
                 unselectedFontSize: 12,
-                selectedLabelStyle: TextStyle(color:Color(0xff2B6CB0) ,fontWeight: FontWeight.w600),
-                unselectedLabelStyle:TextStyle(color:Color(0xff94A3B8) ,fontWeight: FontWeight.w600) ,
+                selectedLabelStyle: const TextStyle(color:Color(0xff2B6CB0) ,fontWeight: FontWeight.w600),
+                unselectedLabelStyle:const TextStyle(color:Color(0xff94A3B8) ,fontWeight: FontWeight.w600) ,
                 iconSize: 24,
                 
                 
                 onTap: (i){
                   setState(() {
-                     crruntindex=i; index=0;
+                   currentindex=i; index=0;
                   });
                 },
                 items: [
@@ -124,7 +127,7 @@ class _NavigationbarState extends State<Navigationbar> {
                     ),
                     activeIcon: Padding(
                       padding: const EdgeInsets.only(bottom:  8.0),
-                      child: SvgPicture.asset('assets/images/icons/navigationbar/ep_user.svg',colorFilter: ColorFilter.mode(Color(0xff2B6CB0), BlendMode.srcIn),),
+                      child: SvgPicture.asset('assets/images/icons/navigationbar/ep_user.svg',colorFilter: const ColorFilter.mode(Color(0xff2B6CB0), BlendMode.srcIn),),
                     )
                   ,label: "حسابي"),
              

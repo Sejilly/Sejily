@@ -350,6 +350,9 @@ namespace Sejily.API.Migrations
                     b.Property<int?>("ActorUserId")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("CorrelationId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Details")
                         .HasColumnType("nvarchar(max)");
 
@@ -364,7 +367,7 @@ namespace Sejily.API.Migrations
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("RequestId")
+                    b.Property<int?>("RequestId")
                         .HasColumnType("int");
 
                     b.Property<int>("SubjectPatientId")
@@ -380,6 +383,9 @@ namespace Sejily.API.Migrations
                     b.HasIndex("ActorUserId");
 
                     b.HasIndex("WorkplaceId");
+
+                    b.HasIndex("CorrelationId", "OccurredAt")
+                        .HasFilter("[CorrelationId] IS NOT NULL");
 
                     b.HasIndex("RequestId", "OccurredAt");
 
@@ -686,6 +692,62 @@ namespace Sejily.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamExplanation", b =>
+                {
+                    b.Property<int>("ExamFileId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("AiRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AiResponseJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContractVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Disclaimer")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ExplanationsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("GeneratedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ModelVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OverallSummary")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PromptVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("RespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("ExamFileId");
+
+                    b.ToTable("ExamExplanations");
+                });
+
             modelBuilder.Entity("Sejily.API.Models.Entities.ExamFile", b =>
                 {
                     b.Property<int>("Id")
@@ -697,14 +759,59 @@ namespace Sejily.API.Migrations
                     b.Property<DateTime?>("AddedToRecordAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("AiExtractionResponseJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AiJobId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("AiRequestId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("BodyPartEntered")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ContractVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("DictionaryVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DocumentLanguage")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("ExamName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool?>("Explainable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ExplanationInProgress")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("ExplanationStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExtractionMethod")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ExtractionModelVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ExtractionPromptVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("FileHash")
                         .IsRequired()
@@ -722,18 +829,45 @@ namespace Sejily.API.Migrations
                     b.Property<int?>("LinkedOrderId")
                         .HasColumnType("int");
 
+                    b.Property<string>("OcrText")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("OriginalFileName")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<int?>("PageCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("ProcedureDate")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProcessingAttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("ProcessingStatus")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal?>("QualityScore")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)");
+
+                    b.Property<DateTime?>("ReportDate")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2");
@@ -741,10 +875,21 @@ namespace Sejily.API.Migrations
                     b.Property<int>("SubmissionId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TransientRetryCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime?>("VerificationDecidedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("VerificationStatus")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("WarningsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -752,7 +897,59 @@ namespace Sejily.API.Migrations
 
                     b.HasIndex("SubmissionId");
 
+                    b.HasIndex("VerificationStatus", "SentAt");
+
                     b.ToTable("ExamFiles");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamNotificationOutbox", b =>
+                {
+                    b.Property<Guid>("OutboxId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ExamFileId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RecipientUserId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("SubjectPatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SubmissionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("OutboxId");
+
+                    b.HasIndex("ExamFileId");
+
+                    b.HasIndex("RecipientUserId");
+
+                    b.HasIndex("SubjectPatientId");
+
+                    b.HasIndex("SubmissionId");
+
+                    b.HasIndex("ProcessedAt", "OccurredAt");
+
+                    b.ToTable("ExamNotificationOutbox", (string)null);
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.ExamSubmission", b =>
@@ -821,6 +1018,81 @@ namespace Sejily.API.Migrations
                     b.HasIndex("PatientId");
 
                     b.ToTable("GuardianPatients");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.LabObservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ExamFileId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Flag")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("Grounded")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NameOriginal")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("RefHigh")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal?>("RefLow")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("RefRangeText")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("TestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UnitOriginal")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UnitStd")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("ValueNumeric")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal?>("ValueStd")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("ValueText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExamFileId");
+
+                    b.HasIndex("PatientId", "TestId", "EffectiveDate");
+
+                    b.ToTable("LabObservations");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.MedicalEncounter", b =>
@@ -945,6 +1217,9 @@ namespace Sejily.API.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ExamFileId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsRead")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -962,12 +1237,17 @@ namespace Sejily.API.Migrations
                     b.Property<int?>("SubjectPatientId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SubmissionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
                     b.HasKey("NotificationId");
+
+                    b.HasIndex("ExamFileId");
 
                     b.HasIndex("RequestId");
 
@@ -976,6 +1256,8 @@ namespace Sejily.API.Migrations
                         .HasFilter("[SourceOutboxId] IS NOT NULL");
 
                     b.HasIndex("SubjectPatientId");
+
+                    b.HasIndex("SubmissionId");
 
                     b.HasIndex("RecipientUserId", "IsRead");
 
@@ -1215,6 +1497,30 @@ namespace Sejily.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("PatientRegistrationDrafts");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.RadiologyResult", b =>
+                {
+                    b.Property<int>("ExamFileId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BodyPart")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Findings")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Impression")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Modality")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("ExamFileId");
+
+                    b.ToTable("RadiologyResults");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.User", b =>
@@ -1683,8 +1989,7 @@ namespace Sejily.API.Migrations
                     b.HasOne("Sejily.API.Models.Entities.AccessRequest", "Request")
                         .WithMany()
                         .HasForeignKey("RequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Sejily.API.Models.Entities.Patient", "SubjectPatient")
                         .WithMany()
@@ -1797,6 +2102,17 @@ namespace Sejily.API.Migrations
                     b.Navigation("RespondedByUser");
                 });
 
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamExplanation", b =>
+                {
+                    b.HasOne("Sejily.API.Models.Entities.ExamFile", "ExamFile")
+                        .WithOne("Explanation")
+                        .HasForeignKey("Sejily.API.Models.Entities.ExamExplanation", "ExamFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExamFile");
+                });
+
             modelBuilder.Entity("Sejily.API.Models.Entities.ExamFile", b =>
                 {
                     b.HasOne("Sejily.API.Models.Entities.ExamSubmission", "Submission")
@@ -1804,6 +2120,39 @@ namespace Sejily.API.Migrations
                         .HasForeignKey("SubmissionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Submission");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamNotificationOutbox", b =>
+                {
+                    b.HasOne("Sejily.API.Models.Entities.ExamFile", "ExamFile")
+                        .WithMany()
+                        .HasForeignKey("ExamFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Sejily.API.Models.Entities.User", "RecipientUser")
+                        .WithMany()
+                        .HasForeignKey("RecipientUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sejily.API.Models.Entities.Patient", "SubjectPatient")
+                        .WithMany()
+                        .HasForeignKey("SubjectPatientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Sejily.API.Models.Entities.ExamSubmission", "Submission")
+                        .WithMany()
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExamFile");
+
+                    b.Navigation("RecipientUser");
+
+                    b.Navigation("SubjectPatient");
 
                     b.Navigation("Submission");
                 });
@@ -1852,6 +2201,17 @@ namespace Sejily.API.Migrations
                     b.Navigation("Guardian");
 
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.LabObservation", b =>
+                {
+                    b.HasOne("Sejily.API.Models.Entities.ExamFile", "ExamFile")
+                        .WithMany("Observations")
+                        .HasForeignKey("ExamFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExamFile");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.MedicalEncounter", b =>
@@ -1972,6 +2332,11 @@ namespace Sejily.API.Migrations
 
             modelBuilder.Entity("Sejily.API.Models.Entities.Notification", b =>
                 {
+                    b.HasOne("Sejily.API.Models.Entities.ExamFile", "ExamFile")
+                        .WithMany()
+                        .HasForeignKey("ExamFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Sejily.API.Models.Entities.User", "RecipientUser")
                         .WithMany()
                         .HasForeignKey("RecipientUserId")
@@ -1988,11 +2353,20 @@ namespace Sejily.API.Migrations
                         .HasForeignKey("SubjectPatientId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Sejily.API.Models.Entities.ExamSubmission", "Submission")
+                        .WithMany()
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ExamFile");
+
                     b.Navigation("RecipientUser");
 
                     b.Navigation("Request");
 
                     b.Navigation("SubjectPatient");
+
+                    b.Navigation("Submission");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.Patient", b =>
@@ -2050,6 +2424,17 @@ namespace Sejily.API.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("Sejily.API.Models.Entities.RadiologyResult", b =>
+                {
+                    b.HasOne("Sejily.API.Models.Entities.ExamFile", "ExamFile")
+                        .WithOne("RadiologyResult")
+                        .HasForeignKey("Sejily.API.Models.Entities.RadiologyResult", "ExamFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExamFile");
+                });
+
             modelBuilder.Entity("Sejily.API.Models.Entities.Access", b =>
                 {
                     b.Navigation("EmergencyReview");
@@ -2069,6 +2454,15 @@ namespace Sejily.API.Migrations
                     b.Navigation("ExamSubmissions");
 
                     b.Navigation("Workplaces");
+                });
+
+            modelBuilder.Entity("Sejily.API.Models.Entities.ExamFile", b =>
+                {
+                    b.Navigation("Explanation");
+
+                    b.Navigation("Observations");
+
+                    b.Navigation("RadiologyResult");
                 });
 
             modelBuilder.Entity("Sejily.API.Models.Entities.ExamSubmission", b =>

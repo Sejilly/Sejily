@@ -43,6 +43,9 @@ namespace Sejily.API.Data.Configurations
                 .HasMaxLength(30)
                 .IsRequired();
 
+            builder.Property(e => e.RowVersion)
+                .IsRowVersion();
+
             builder.Property(e => e.ProcessingStatus)
                 .HasConversion<string>()
                 .HasMaxLength(30)
@@ -60,6 +63,63 @@ namespace Sejily.API.Data.Configurations
             builder.HasIndex(e => e.SubmissionId);
 
             builder.HasIndex(e => e.FileHash);
+
+            // Used by the expiry worker. The exact deadline is still checked in the aggregate.
+            builder.HasIndex(e => new { e.VerificationStatus, e.SentAt });
+
+            // AI extraction columns
+            builder.Property(e => e.AiJobId)
+                .HasMaxLength(200);
+
+            builder.Property(e => e.ProcessingAttemptCount)
+                .HasDefaultValue(0);
+
+            builder.Property(e => e.TransientRetryCount)
+                .HasDefaultValue(0);
+
+            builder.Property(e => e.ExtractionMethod)
+                .HasMaxLength(50);
+
+            builder.Property(e => e.DocumentLanguage)
+                .HasMaxLength(20);
+
+            builder.Property(e => e.QualityScore)
+                .HasPrecision(5, 4);
+
+            // A calendar date, like ProcedureDate; not a moment in time
+            builder.Property(e => e.ReportDate)
+                .HasColumnType("date");
+
+            builder.Property(e => e.DictionaryVersion)
+                .HasMaxLength(50);
+
+            builder.Property(e => e.ContractVersion)
+                .HasMaxLength(20);
+
+            builder.Property(e => e.ExtractionModelVersion)
+                .HasMaxLength(100);
+
+            builder.Property(e => e.ExtractionPromptVersion)
+                .HasMaxLength(100);
+
+            builder.Property(e => e.ExplanationInProgress)
+                .HasDefaultValue(false);
+
+            // Results
+            builder.HasMany(e => e.Observations)
+                .WithOne(o => o.ExamFile)
+                .HasForeignKey(o => o.ExamFileId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(e => e.RadiologyResult)
+                .WithOne(r => r.ExamFile)
+                .HasForeignKey<RadiologyResult>(r => r.ExamFileId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(e => e.Explanation)
+                .WithOne(x => x.ExamFile)
+                .HasForeignKey<ExamExplanation>(x => x.ExamFileId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

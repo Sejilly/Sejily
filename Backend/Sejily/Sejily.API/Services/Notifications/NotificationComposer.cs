@@ -36,6 +36,9 @@ public sealed class NotificationRenderData
 
     /// <summary>Reserved for the future LabResult feature.</summary>
     public string? LabType { get; init; }
+
+    /// <summary>Name of the exam file (CBC, X-Ray, ...); set for the exam notification types.</summary>
+    public string? ExamName { get; init; }
 }
 
 /// <summary>
@@ -77,6 +80,15 @@ public class NotificationComposer
                 $"تمت إضافة {DependentLabel(d)}{d.DependentName} بنجاح تحت وصايتك."),
             NotificationType.MedicalVisit => ("زيارة طبية جديدة",
                 $"أضاف د. {d.DoctorName} تقرير الكشف لسجلك."),
+            NotificationType.ExamFilesReceived => d.RecipientRole == NotificationRecipientRole.Guardian
+                ? ($"ملفات فحص جديدة لسجل {DependentLabel(d)}{d.DependentName}",
+                    $"وصلتك ملفات فحص من {d.WorkplaceName}، راجعها وتأكد إنها تخصك.")
+                : ("ملفات فحص جديدة بانتظارك",
+                    $"وصلتك ملفات فحص من {d.WorkplaceName}، راجعها وتأكد إنها تخصك."),
+            NotificationType.ExamFileRejected => ("رفض ملف فحص",
+                $"رفض المريض {d.MaskedPatientName} ملف {d.ExamName}."),
+            NotificationType.ExamVerificationExpired => ("انتهت مهلة التحقق",
+                $"انتهت مهلة التحقق دون رد المريض {d.MaskedPatientName} على ملف {d.ExamName}."),
         };
 #pragma warning restore CS8524
 

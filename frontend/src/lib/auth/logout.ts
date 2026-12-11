@@ -1,5 +1,5 @@
 import { clearToken } from "@/lib/api/client";
-import { saveSpecialty } from "@/lib/auth/role";
+import { saveExamCenterFlag, saveSpecialty } from "@/lib/auth/role";
 import {
   clearLocalPushToken,
   removePushDeviceFromBackend,
@@ -11,6 +11,7 @@ export async function logoutSession(): Promise<void> {
   } finally {
     clearToken();
     saveSpecialty(null);
+    saveExamCenterFlag(false);
     void clearLocalPushToken();
   }
 }

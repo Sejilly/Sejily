@@ -6,6 +6,7 @@ const STYLE: Record<FileStatus, string> = {
   accepted: "bg-[#D1FAE5] text-[#047857]",
   pending: "bg-[#FEF3C7] text-[#D97706]",
   rejected: "bg-[#FEE2E2] text-[#B91C1C]",
+  expired: "bg-[#F1F5F9] text-[#475569]",
 };
 
 export function FileStatusBadge({ status, className }: { status: FileStatus; className?: string }) {

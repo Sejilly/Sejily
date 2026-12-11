@@ -19,7 +19,7 @@ Dio server = Dio(BaseOptions(
 ))
   ..interceptors.add(LogInterceptor(
     requestBody: true,
-    responseBody: true,
+    responseBody: false,
     error: true,
     requestHeader: false,
     responseHeader: true,

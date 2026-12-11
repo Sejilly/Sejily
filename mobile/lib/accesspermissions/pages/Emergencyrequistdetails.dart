@@ -8,7 +8,7 @@ import 'package:mobile/accesspermissions/cubitstates/cubitstateemergency/states.
 import 'package:mobile/accesspermissions/cubitstates/cubitstatesallrequist/cubit.dart';
 import 'package:mobile/accesspermissions/widgets/accessrequestdetails_card.dart';
 import 'package:mobile/accesspermissions/widgets/accessrequestdetails_headder.dart';
-import 'package:mobile/accesspermissions/pages/buttonsheet.dart';
+import 'package:mobile/buttonsheet.dart';
 import 'package:mobile/accesspermissions/widgets/rejectUndoBanner.dart';
 import 'package:mobile/auth/pages/auth_type_screen.dart';
 import 'package:mobile/button.dart';
@@ -26,6 +26,7 @@ class Emergencyrequistdetails extends StatefulWidget {
 
 class _EmergencyrequistdetailsState extends State<Emergencyrequistdetails> {
   int seconds=0;
+  bool _busy=false;
   String _actionmassege(Actionaccess Action){
               switch (Action){
                 
@@ -41,8 +42,16 @@ class _EmergencyrequistdetailsState extends State<Emergencyrequistdetails> {
  }
 bool showbanner=false;
  Future<void> _run( Future<Actionaccess> Function() action,VoidCallback onsuccess)async{
+    if(_busy)return;
+  setState(() {
+    _busy=true;
+  });
   final _action =await action();
   if(!mounted)return;
+  setState(() {
+    _busy=false;
+  });
+  
   if(_action==Actionaccess.success) {
     onsuccess();
   } else {
@@ -101,7 +110,7 @@ bool showbanner=false;
       onPopInvokedWithResult: (didPop, result) {
         _listCubit.load(widget.status);
         if(!didPop){
-          Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder: (_)=>const Navigationbar()), (route)=>false);
+          Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder: (_)=> Navigationbar()), (route)=>false);
         }
       },
       child: SafeArea(child: Scaffold(
@@ -180,7 +189,7 @@ requestId: ${i.requestId}
                                         SvgPicture.asset('assets/images/icons/accesspermissions/pageaccessrequestdetails/Frame ${isregected||isaccepted?2:isexpierd?1: 3}.svg'),
                                         const SizedBox(width: 8,),
                                         
-                                        Expanded(child: Text(isexpierd?'انتهت مهلة الرد على هذا الدخول.': isaccepted?'تم تسجيل تأكديك وعلمك بالدخول.':isregected?'تم إرسال بلاغك عن الوصول الطارئ للإدارة للمراجعة الفورية.':'حدث دخول طارئ لسجلك الطبي، وبانتظار توثيقك له!',style: TextStyle(color: Color(isregected||isaccepted?0xff0B192C :isexpierd?0xff475569 :0xffB91C1C)),),)
+                                        Expanded(child: Text(isexpierd?'انتهت مهلة الرد على هذا الدخول.': isaccepted?'تم تسجيل تأكيدك وعلمك بالدخول.':isregected?'تم إرسال بلاغك عن الوصول الطارئ للإدارة للمراجعة الفورية.':'حدث دخول طارئ لسجلك الطبي، وبانتظار توثيقك له!',style: TextStyle(color: Color(isregected||isaccepted?0xff0B192C :isexpierd?0xff475569 :0xffB91C1C)),),)
                                         ],
                                     ) ,),),
                               ):SizedBox.shrink(),

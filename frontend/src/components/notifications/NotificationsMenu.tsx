@@ -19,7 +19,6 @@ import { cn } from "@/lib/cn";
 import { ROUTES } from "@/lib/routes";
 
 const POLL_MS = 45_000;
-const VIEW_HINT = "اضغط للعرض...";
 
 const VISUAL: Record<
   NotificationKind,
@@ -163,7 +162,8 @@ export function NotificationsMenu() {
     }
     if (n.submissionId) {
       setOpen(false);
-      router.push(`${ROUTES.labResults}?submission=${encodeURIComponent(n.submissionId)}`);
+      const file = n.examFileId ? `&file=${encodeURIComponent(n.examFileId)}` : "";
+      router.push(`${ROUTES.labResults}?submission=${encodeURIComponent(n.submissionId)}${file}`);
     } else if (n.requestId) {
       setOpen(false);
       router.push(`${ROUTES.access}?request=${encodeURIComponent(n.requestId)}`);
@@ -252,7 +252,6 @@ export function NotificationsMenu() {
                     {g.items.map((n) => {
                       const v = VISUAL[n.kind];
                       const Icon = v.icon;
-                      const body = n.kind === "file_rejected" && !n.body.includes(VIEW_HINT) ? `${n.body}\n${VIEW_HINT}` : n.body;
                       return (
                         <li key={n.id} className="border-t-[0.5px] border-line py-4 first:border-t-0 first:pt-0 last:pb-0">
                           <button

@@ -13,5 +13,10 @@ public enum NotificationType
     // Reserved: created by other features, not by F6. Mobile already handles them.
     LabResult = 8,
     GuardianLinked = 9,
-    MedicalVisit = 10
+    MedicalVisit = 10,
+
+    // F7 exam notifications. LabResult = 8 stays reserved.
+    ExamFilesReceived = 11,
+    ExamFileRejected = 12,
+    ExamVerificationExpired = 13
 }
