@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
+import 'package:file_saver/file_saver.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:share_plus/share_plus.dart';
 import 'package:universal_html/html.dart' as html;
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -28,7 +31,7 @@ class Pdfserver {
       options:Options(responseType: ResponseType.bytes, headers: {'Accept': 'application/pdf'},) );
       final bytes=responce.data;
       if(bytes==null||bytes.isEmpty)return Pfdresult.error;
-      final name=_namefile(responce.headers)??filename;
+      final name=_namefile(responce.headers)??'$filename${DateTime.now().millisecondsSinceEpoch}';
       final safename=name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
       if (kIsWeb) {
       final  blob=html.Blob([Uint8List.fromList(bytes)],'application/pdf');
@@ -37,11 +40,18 @@ class Pdfserver {
       html.Url.revokeObjectUrl(url);
      return Pfdresult.success;
        }
+       await FileSaver.instance.saveAs(
+        name: safename.replaceAll(RegExp(r'\.pdf$',caseSensitive: false), ''),
+        bytes: Uint8List.fromList(bytes),
+        ext: 'pdf',
+        mimeType:MimeType.pdf);
       final dir=await getTemporaryDirectory();
       final file=File("${dir.path}/$safename");
        await file.writeAsBytes(bytes,flush: true);
-       final open=await OpenFilex.open(file.path);
-       return open.type==ResultType.done? Pfdresult.success: Pfdresult.error;   }
+       await Share.shareXFiles([XFile(file.path)]);
+       await OpenFilex.open(file.path);
+       
+       return  Pfdresult.success;  }
        catch(e){
          
       int? statuscode=0;
