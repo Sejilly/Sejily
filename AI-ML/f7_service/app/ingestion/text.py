@@ -38,12 +38,24 @@ def is_usable_report_text(text: str, report_type: str, minimum: int = 30) -> boo
     return len(stripped) >= minimum and has_result_signal
 
 
+_ARABIC_LETTER = re.compile(r"[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]")
+_ANY_LETTER = re.compile(r"[^\W\d_]", re.UNICODE)
+
+
+def arabic_share(text: str) -> float:
+    """Share of letters that are Arabic (0..1). Presentation-form letters count too."""
+    letters = len(_ANY_LETTER.findall(text))
+    return len(_ARABIC_LETTER.findall(text)) / letters if letters else 0.0
+
+
 class GeminiPdfTextExtractor:
     """Adapter keeping the PDF transcription stage independent from JSON extraction."""
 
-    def __init__(self, llm, *, min_text_chars: int = 30) -> None:
+    def __init__(self, llm, *, min_text_chars: int = 30,
+                 arabic_max_share: float = 1.0) -> None:
         self.llm = llm
         self.min_text_chars = min_text_chars
+        self.arabic_max_share = arabic_max_share
 
     def extract(self, *, pdf_bytes: bytes, parsed: PdfText, report_type: str,
                 hints: dict[str, str | None]) -> ExtractedText:
@@ -51,9 +63,11 @@ class GeminiPdfTextExtractor:
                        else "raw_text_radiology_p-0.1.txt")
         system = (PROMPTS / prompt_name).read_text(encoding="utf-8")
         text_layer = "\n\n".join(page for page in parsed.page_texts if page.strip()).strip()
-        if (not parsed.scanned_pages and
-                is_usable_report_text(text_layer, report_type, self.min_text_chars)):
+        if (not parsed.scanned_pages
+                and is_usable_report_text(text_layer, report_type, self.min_text_chars)
+                and arabic_share(text_layer) <= self.arabic_max_share):
             return ExtractedText(text_layer, "text_layer")
+        # Scanned, unusable, or Arabic-heavy text layer: read the PDF visually instead.
 
         return ExtractedText(
             self.llm.extract_pdf_text(pdf_bytes=pdf_bytes, system=system, hints=hints),
@@ -87,7 +101,9 @@ class TesseractPdfTextExtractor:
 def get_pdf_text_extractor(settings, *, llm, ocr: OcrProvider) -> PdfTextExtractor:
     provider = settings.raw_text_provider.strip().lower()
     if provider == "gemini":
-        return GeminiPdfTextExtractor(llm, min_text_chars=settings.ocr_min_text_chars)
+        return GeminiPdfTextExtractor(
+            llm, min_text_chars=settings.ocr_min_text_chars,
+            arabic_max_share=settings.text_layer_arabic_max_share)
     if provider == "tesseract":
         return TesseractPdfTextExtractor(ocr)
     raise ValueError("RAW_TEXT_PROVIDER must be gemini or tesseract")

@@ -136,3 +136,9 @@ class GeminiClient(LLMClient):
         self._client.close()
 
 
+import logging
+logger = logging.getLogger(__name__)
+
+def _raise_provider_error(self, exc):
+    logger.exception("Gemini request failed")
+    raise LLMError("Gemini request failed") from exc

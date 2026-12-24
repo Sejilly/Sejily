@@ -29,6 +29,11 @@ def _score_radiology(text: str) -> int:
     return sum(bool(pattern.search(text)) for pattern in _RADIOLOGY_PATTERNS)
 
 
+def lab_row_count(text: str) -> int:
+    """Lines that look like a result row (a number followed by a range / limit)."""
+    return _lab_rows(text)
+
+
 def _lab_rows(text: str) -> int:
     return sum(bool(_ROW.search(line)) for line in text.splitlines())
 

@@ -5,6 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, UploadFile
 
+from app.dates import parse_date
 from app.config import Settings, get_settings
 from app.errors import ApiError
 from app.files import detect_file_type
@@ -57,6 +58,14 @@ def _run_job(
                 job.job_id, result.status.value)
 
 
+def _clean_hint(value: str | None) -> str | None:
+    """Optional hints may arrive absent, empty, or as the text "null" from form clients."""
+    if value is None:
+        return None
+    value = value.strip()
+    return None if value.lower() in {"", "null", "none", "undefined"} else value
+
+
 @router.post("/extract", status_code=202, response_model=ExtractJobCreated, responses=_ERRORS)
 async def create_extract_job(
     background_tasks: BackgroundTasks,
@@ -64,7 +73,7 @@ async def create_extract_job(
     request_id: str = Form(..., max_length=64),
     report_type_hint: ReportType = Form(...),
     exam_name_hint: str | None = Form(default=None, max_length=200),
-    procedure_date_hint: date | None = Form(default=None),
+    procedure_date_hint: str | None = Form(default=None, max_length=40),
     body_part_hint: str | None = Form(default=None, max_length=100),
     settings: Settings = Depends(get_settings),
     store: JobStore = Depends(get_job_store),
@@ -76,6 +85,13 @@ async def create_extract_job(
         uuid.UUID(rid)
     except ValueError:
         raise ApiError(400, ErrorCode.INVALID_REQUEST, "request_id must be a UUID") from None
+    exam_name_hint = _clean_hint(exam_name_hint)
+    body_part_hint = _clean_hint(body_part_hint)
+    date_text = _clean_hint(procedure_date_hint)
+    procedure_date_hint = parse_date(date_text) if date_text else None
+    if date_text and procedure_date_hint is None:
+        raise ApiError(400, ErrorCode.INVALID_REQUEST,
+                       "procedure_date_hint is not a recognizable date (use YYYY-MM-DD)", rid)
     data = await file.read(settings.max_file_size_bytes + 1)
     if len(data) > settings.max_file_size_bytes:
         raise ApiError(413, ErrorCode.FILE_TOO_LARGE, "File is larger than the allowed size", rid)

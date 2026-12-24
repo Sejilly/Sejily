@@ -148,6 +148,7 @@ class ExplainObservation(BaseModel):
 
 
 class ExplainRadiology(BaseModel):
+    modality: str | None = None   # optional: X-Ray / CT / MRI ... as stored from extraction
     body_part: str | None = None
     findings: str | None = None
     impression: str | None = None

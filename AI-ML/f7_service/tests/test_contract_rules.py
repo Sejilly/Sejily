@@ -52,12 +52,12 @@ def test_type_mismatch_returns_low_confidence_without_calling_the_model():
 
 
 # ---------- comparator values ----------
-def test_comparator_value_is_text_undetermined_and_warned():
+def test_comparator_value_is_kept_as_text_with_a_certain_flag():
     raw = RawObservation(name_original="CRP", value_raw="<0.5", unit_original="mg/L",
                          ref_range_text="< 5")
     obs = build_observation(raw, "CRP | <0.5 | mg/L | < 5")
     assert obs.value_numeric is None and obs.value_text == "<0.5"
-    assert obs.flag == "undetermined" and obs.grounded is True
+    assert obs.flag == "normal" and obs.grounded is True        # <0.5 is certainly within "< 5"
     assert build_observation(raw, "CRP | 0.5 | mg/L | < 5").grounded is False   # symbol missing
 
 
@@ -66,7 +66,7 @@ def test_pipeline_adds_comparator_warning():
         {"name_original": "CRP", "value_raw": "<0.5", "unit_original": "mg/L", "ref_range_text": "< 5"}]})
     result = _run(LAB, ReportType.laboratory, fake)
     assert "comparator_value:CRP" in result.warnings
-    assert result.observations[0].flag.value == "undetermined"
+    assert result.observations[0].flag.value == "normal"
 
 
 def test_reference_range_with_label_and_unit_is_parsed():
@@ -126,3 +126,19 @@ def test_finished_jobs_are_purged_after_ttl_and_request_id_is_free_again():
     again, created_again = store.create(str(uuid.uuid4()), ReportType.laboratory, None,
                                         ttl_seconds=0.05)
     assert store.get(job.job_id) is None and created_again
+
+
+import pytest
+from app.extraction.lab import compute_comparator_flag
+
+
+@pytest.mark.parametrize("symbol, limit, low, high, expected", [
+    ("<", 0.5, None, 5, "normal"), ("<", 10, None, 5, "undetermined"),
+    ("<", 0.5, 12, 16, "low"), ("<", 12, 12, 16, "low"), ("<=", 12, 12, 16, "undetermined"),
+    ("<", 14, 12, 16, "undetermined"), ("<", 0.5, None, None, "undetermined"),
+    (">", 200, None, 100, "high"), (">", 100, None, 100, "high"), (">=", 100, None, 100, "undetermined"),
+    (">", 20, 12, 16, "high"), (">", 20, 12, None, "normal"), (">", 5, 12, 16, "undetermined"),
+    (">", 200, None, None, "undetermined"), (">", None, None, 100, "undetermined"),
+])
+def test_comparator_flag_only_when_every_possible_value_agrees(symbol, limit, low, high, expected):
+    assert compute_comparator_flag(symbol, limit, low, high) == expected

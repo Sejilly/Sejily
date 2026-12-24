@@ -13,7 +13,7 @@ from app.schemas import (
 )
 
 logger = logging.getLogger(__name__)
-PROMPT_PATH = Path(__file__).parent / "llm" / "prompts" / "explain_p-0.2.txt"
+PROMPT_PATH = Path(__file__).parent / "llm" / "prompts" / "explain_p-0.3.txt"
 DISCLAIMER = "هذا الشرح للتوعية ولا يغني عن استشارة طبيبك"
 INSUFFICIENT_MESSAGE = {
     "ar": "تعذر توليد الشرح لعدم كفاية البيانات، راجع ملف الـ PDF الأصلي.",

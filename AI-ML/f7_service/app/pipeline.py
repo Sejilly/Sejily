@@ -8,10 +8,11 @@ Stages (each one is replaceable through settings, see app/llm/factory.py and app
 import logging
 import re
 import time
-from datetime import date, datetime
+from datetime import date
 
 from app import warnings as W
 from app.config import Settings
+from app.dates import find_dates, parse_date
 from app.extraction.lab import extract_lab
 from app.extraction.radiology import extract_radiology
 from app.ingestion.ocr import OcrProvider, OcrUnavailable
@@ -19,13 +20,14 @@ from app.ingestion.pdf_reader import PdfText, read_pdf
 from app.ingestion.text import (
     ExtractedText, PdfTextExtractor, TesseractPdfTextExtractor, is_usable_report_text,
 )
+from app.normalization.dictionary import Dictionary, load_dictionary
 from app.llm.client import LLMClient, LLMError, LLMForbiddenError, LLMQuotaError, LLMTimeoutError
 from app.schemas import (
     DocumentInfo, ErrorCode, ExtractResult, ExtractionMethod, JobError,
     JobStatus, Observation as ApiObservation, ReportInfo, ReportType,
 )
 from app.validation import quality
-from app.validation.type_check import looks_mismatched
+from app.validation.type_check import lab_row_count, looks_mismatched
 
 logger = logging.getLogger(__name__)
 
@@ -53,29 +55,12 @@ def _llm_failure(exc: Exception, what: str) -> PipelineFailure:
 
 
 def _read_date(value: str | None) -> date | None:
-    if not value:
-        return None
-    try:
-        return date.fromisoformat(value.strip())
-    except ValueError:
-        pass
-    for fmt in ("%d/%m/%Y", "%d-%m-%Y"):
-        try:
-            return datetime.strptime(value.strip(), fmt).date()
-        except ValueError:
-            continue
-    return None
+    return parse_date(value)
 
 
 def _date_is_in_source(value: str | None, source_text: str) -> bool:
-    parsed = _read_date(value)
-    if parsed is None:
-        return False
-    candidates = re.findall(
-        r"(?<!\d)(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})(?!\d)",
-        source_text,
-    )
-    return any(_read_date(candidate) == parsed for candidate in candidates)
+    parsed = parse_date(value)
+    return parsed is not None and parsed in find_dates(source_text)
 
 
 def _document_info(parsed: PdfText, raw_text: str, method: str, score: float,
@@ -98,15 +83,26 @@ def _detect_language(text: str) -> str:
     return "ar" if has_arabic else "en"
 
 
+def _apply_dictionary(observations, dictionary: Dictionary):
+    out = []
+    for obs in observations:
+        test_id = dictionary.match_test(obs.name_original, obs.unit_original)
+        value_std, unit_std = dictionary.standardize(test_id, obs.value_numeric, obs.unit_original)
+        out.append(obs.model_copy(update={"test_id": test_id, "value_std": value_std,
+                                          "unit_std": unit_std}))
+    return out
+
+
 def extract_document(
     *, data: bytes, request_id: str, report_type_hint: ReportType,
     exam_name_hint: str | None, procedure_date_hint: date | None = None,
     body_part_hint: str | None,
     settings: Settings, llm: LLMClient, ocr: OcrProvider, parsed_pdf: PdfText | None = None,
-    text_extractor: PdfTextExtractor | None = None,
+    text_extractor: PdfTextExtractor | None = None, dictionary: Dictionary | None = None,
 ) -> ExtractResult:
     """Run one document through extraction without writing the upload to disk."""
     started = time.monotonic()
+    dictionary = dictionary or load_dictionary(settings.dictionary_version)
 
     def check_deadline() -> None:
         # Internal limit < the backend's 90 s timeout, so the backend gets a clean TIMEOUT
@@ -177,8 +173,12 @@ def extract_document(
             lab = extract_lab(raw_text, llm, exam_name_hint=exam_name_hint,
                               procedure_date_hint=hint_date)
             report_date_raw, facility_raw = lab.report_date, lab.facility_name
-            observations, radiology = lab.observations, None
+            observations, radiology = _apply_dictionary(lab.observations, dictionary), None
             warnings += lab.warnings
+            candidates = lab_row_count(raw_text)
+            if candidates >= 4 and len(lab.observations) < 0.7 * candidates:
+                # the text looks like it has more result rows than were extracted
+                warnings.append(W.ROWS_POSSIBLY_MISSING)
             explainable_data = any(item.grounded for item in observations)
             ratio = quality.grounding_ratio(sum(i.grounded for i in observations), len(observations))
         else:
@@ -204,7 +204,9 @@ def extract_document(
         warnings.append(W.FACILITY_NAME_NOT_GROUNDED)
 
     source = _normalize_report_text(raw_text)
-    if exam_name_hint and _normalize_report_text(exam_name_hint) not in source:
+    exam_code = dictionary.find_exam(exam_name_hint, report_type_hint.value)
+    # Only warn when we KNOW the exam (it is in the dictionary) and the report shows nothing of it.
+    if exam_code and not dictionary.exam_in_text(exam_code, raw_text):
         warnings.append(W.EXAM_NAME_HINT_MISMATCH)
     if procedure_date_hint and report_date and procedure_date_hint != report_date:
         warnings.append(W.PROCEDURE_DATE_HINT_MISMATCH)

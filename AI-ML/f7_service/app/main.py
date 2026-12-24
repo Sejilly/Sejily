@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 
 from app.config import get_settings
+from app.normalization.dictionary import load_dictionary
 from app.errors import (
     ApiError, api_error_handler, unhandled_error_handler, validation_error_handler,
 )
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)
+    load_dictionary(settings.dictionary_version)   # fail at start-up, not inside every job
     if not settings.api_key:
         logging.getLogger(__name__).warning(
             "F7_API_KEY is empty: authentication is DISABLED. Set it before deploying.")

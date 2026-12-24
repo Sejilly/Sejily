@@ -4,13 +4,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.ingestion.file_type import detect_file_kind  # noqa: E402
+from app.files import detect_file_type  # noqa: E402
 from app.ingestion.pdf_reader import read_pdf  # noqa: E402
 
 
 def main(path: str) -> None:
     data = Path(path).read_bytes()
-    print("real type  :", detect_file_kind(data))
+    print("real type  :", detect_file_type(data))
     result = read_pdf(data)
     print("pages      :", result.pages)
     print("method     :", result.extraction_method)

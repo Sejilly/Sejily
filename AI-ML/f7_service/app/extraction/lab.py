@@ -11,7 +11,7 @@ from app.llm.client import LLMClient, LLMError
 from app.validation.plausibility import is_implausible
 
 logger = logging.getLogger(__name__)
-PROMPT_PATH = Path(__file__).resolve().parents[1] / "llm" / "prompts" / "lab_extract_p-0.2.txt"
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "llm" / "prompts" / "lab_extract_p-0.4.txt"
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _ARABIC_COMMA = "٬"
 _ARABIC_DECIMAL = "٫"
@@ -82,14 +82,13 @@ def _to_float(value: str) -> float | None:
         return None
 
 
-def parse_ref_range(text: str | None, unit: str | None = None) -> tuple[float | None, float | None]:
-    """Parse simple inclusive ranges and one-sided limits; leave complex forms unknown.
+_RANGE_TAIL = re.compile(r"^\s*(?:[x×*]\s*\d+\^?\d*\s*)?(?:[A-Za-zµμ%/^.]+\d*\s*)*$")
 
-    Accepts a leading label ("Normal : 12 - 16") and a trailing copy of the result unit
-    ("12.0 - 16.5 g/dL"). Anything else (per-sex / per-age ranges ...) stays unknown.
-    """
+
+def _parse_ref(text: str | None, unit: str | None) -> tuple[float | None, float | None, bool]:
+    """(low, high, scaled). `scaled` = the range was followed by a multiplier like 'x 10³'."""
     if not text:
-        return None, None
+        return None, None, False
     value = unicodedata.normalize("NFKC", text).translate(_DIGITS).replace("−", "-")
     value = value.replace(_ARABIC_DECIMAL, ".").replace(_ARABIC_COMMA, "")
     value = _REF_LABEL.sub("", value).strip()
@@ -100,12 +99,54 @@ def parse_ref_range(text: str | None, unit: str | None = None) -> tuple[float | 
     n = r"[-+]?\d+(?:[.,]\d+)?"
     if match := re.fullmatch(rf"\s*({n})\s*[-–—]\s*({n})\s*", value):
         low, high = (_to_float(part.replace(",", ".")) for part in match.groups())
-        return low, high
+        return low, high, False
     if match := re.fullmatch(rf"\s*[<≤]\s*=?\s*({n})\s*", value):
-        return None, _to_float(match[1].replace(",", "."))
+        return None, _to_float(match[1].replace(",", ".")), False
     if match := re.fullmatch(rf"\s*[>≥]\s*=?\s*({n})\s*", value):
-        return _to_float(match[1].replace(",", ".")), None
-    return None, None
+        return _to_float(match[1].replace(",", ".")), None, False
+    # "3.85 - 5.1 x 10³ Cells/uL", "2.0 - 7.5 K/µL": a range followed only by a multiplier / unit
+    if (match := re.match(rf"\s*({n})\s*[-–—]\s*({n})(.*)$", value)) and _RANGE_TAIL.match(match[3]):
+        low, high = (_to_float(part.replace(",", ".")) for part in match.groups()[:2])
+        return low, high, bool(re.search(r"[x×*]\s*\d", match[3]))
+    return None, None, False
+
+
+def parse_ref_range(text: str | None, unit: str | None = None) -> tuple[float | None, float | None]:
+    """Parse simple inclusive ranges and one-sided limits; leave complex forms unknown.
+
+    Accepts a leading label ("Normal : 12 - 16"), a trailing unit ("12.0 - 16.5 g/dL") and a
+    trailing multiplier ("3.85 - 5.1 x 10³ Cells/uL"). Per-sex / per-age ranges stay unknown.
+    """
+    low, high, _ = _parse_ref(text, unit)
+    return low, high
+
+
+def compute_comparator_flag(symbol: str, limit: float | None,
+                            ref_low: float | None, ref_high: float | None) -> str:
+    """Flag for a value printed as '<x', '<=x', '>x', '>=x' (the exact value is unknown).
+
+    We only answer when EVERY value the result could be gives the same answer; otherwise
+    'undetermined'. Examples (ref range given as low-high):
+      '<0.5' vs '< 5'   -> normal      (anything below 0.5 is also below 5, no lower limit)
+      '<0.5' vs '12-16' -> low         (anything below 0.5 is below 12)
+      '>200' vs '< 100' -> high
+      '<10'  vs '< 5'   -> undetermined (could be 3 or 8)
+      '<=12' vs '12-16'-> undetermined (could be exactly 12, which is normal)
+    """
+    if limit is None:
+        return "undetermined"
+    strict = not symbol.endswith("=")
+    if symbol.startswith("<"):
+        if ref_low is not None and (limit < ref_low or (strict and limit == ref_low)):
+            return "low"
+        if ref_low is None and ref_high is not None and limit <= ref_high:
+            return "normal"
+    else:
+        if ref_high is not None and (limit > ref_high or (strict and limit == ref_high)):
+            return "high"
+        if ref_high is None and ref_low is not None and limit >= ref_low:
+            return "normal"
+    return "undetermined"
 
 
 def compute_flag(
@@ -157,16 +198,24 @@ def _same_row_support(raw: RawObservation, raw_text: str) -> bool:
 
 
 def build_observation(raw: RawObservation, raw_text: str) -> Observation:
-    comparator, _ = split_comparator(raw.value_raw)
+    comparator, comparator_core = split_comparator(raw.value_raw)
     unit = raw.unit_original.strip() if raw.unit_original else None
-    ref_low, ref_high = parse_ref_range(raw.ref_range_text, unit)
+    ref_low, ref_high, scaled = _parse_ref(raw.ref_range_text, unit)
     if comparator:
-        # "<0.5" / ">200": the exact value is unknown, so we never compute a flag or a number.
-        numeric, value_text, flag = None, raw.value_raw.strip(), "undetermined"
+        # "<0.5" / ">200": the exact number is unknown, so value_numeric stays null, but the flag
+        # is still computed when every possible value gives the same answer.
+        numeric, value_text = None, raw.value_raw.strip()
+        flag = compute_comparator_flag(comparator, _to_float(comparator_core), ref_low, ref_high)
     else:
         numeric = _to_float(raw.value_raw)
         value_text = None if numeric is not None else raw.value_raw.strip()
-        flag = compute_flag(numeric, value_text, raw.ref_range_text, ref_low, ref_high)
+        low_for_flag, high_for_flag = ref_low, ref_high
+        if scaled and numeric is not None and (
+            (ref_high and numeric > 100 * ref_high) or (ref_low and 0 < numeric < ref_low / 100)
+        ):
+            # the range says "x 10³" but the value is on a very different scale: do not compare
+            low_for_flag = high_for_flag = None
+        flag = compute_flag(numeric, value_text, raw.ref_range_text, low_for_flag, high_for_flag)
     return Observation(
         name_original=raw.name_original.strip(), value_numeric=numeric,
         value_text=value_text, unit_original=unit,

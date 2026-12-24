@@ -1,0 +1,1226 @@
+{
+ "version": "d-0.1",
+ "note": "Draft built from the backend exam lists. names/keywords are used only to RECOGNISE an exam in a report; std_unit/conversions are intentionally empty - fill them in per test before relying on value_std.",
+ "tests": {
+  "hemoglobin": {
+   "names": [
+    "hemoglobin",
+    "haemoglobin",
+    "hgb",
+    "hb",
+    "هيموجلوبين",
+    "الهيموجلوبين",
+    "هيموغلوبين"
+   ]
+  },
+  "rbc": {
+   "names": [
+    "rbc",
+    "rbcs",
+    "red blood cells",
+    "red blood cell count",
+    "كرات الدم الحمراء"
+   ]
+  },
+  "hematocrit": {
+   "names": [
+    "hematocrit",
+    "haematocrit",
+    "hct",
+    "pcv",
+    "packed cell volume"
+   ]
+  },
+  "mcv": {
+   "names": [
+    "mcv"
+   ]
+  },
+  "mch": {
+   "names": [
+    "mch"
+   ]
+  },
+  "mchc": {
+   "names": [
+    "mchc"
+   ]
+  },
+  "rdw": {
+   "names": [
+    "rdw",
+    "rdw cv"
+   ]
+  },
+  "wbc": {
+   "names": [
+    "wbc",
+    "wbcs",
+    "white blood cells",
+    "white blood cell count",
+    "total leucocytic count",
+    "tlc",
+    "كرات الدم البيضاء",
+    "leukocytes",
+    "leucocytes",
+    "leukocyte count"
+   ]
+  },
+  "platelets": {
+   "names": [
+    "platelets",
+    "platelet count",
+    "plt",
+    "الصفائح الدموية",
+    "platelet"
+   ]
+  },
+  "esr": {
+   "names": [
+    "esr",
+    "erythrocyte sedimentation rate"
+   ]
+  },
+  "pt": {
+   "names": [
+    "pt",
+    "prothrombin time"
+   ]
+  },
+  "inr": {
+   "names": [
+    "inr"
+   ]
+  },
+  "crp": {
+   "names": [
+    "crp",
+    "c reactive protein"
+   ]
+  },
+  "hba1c": {
+   "names": [
+    "hba1c",
+    "hemoglobin a1c",
+    "glycated hemoglobin",
+    "a1c"
+   ]
+  },
+  "glucose_fasting": {
+   "names": [
+    "fasting blood glucose",
+    "fasting glucose",
+    "fasting blood sugar",
+    "fbs",
+    "glucose fasting"
+   ]
+  },
+  "cholesterol_total": {
+   "names": [
+    "total cholesterol",
+    "cholesterol total",
+    "cholesterol"
+   ]
+  },
+  "triglycerides": {
+   "names": [
+    "triglycerides",
+    "triglyceride"
+   ]
+  },
+  "hdl": {
+   "names": [
+    "hdl",
+    "hdl cholesterol"
+   ]
+  },
+  "ldl": {
+   "names": [
+    "ldl",
+    "ldl cholesterol"
+   ]
+  },
+  "alt": {
+   "names": [
+    "alt",
+    "sgpt",
+    "alanine aminotransferase"
+   ]
+  },
+  "ast": {
+   "names": [
+    "ast",
+    "sgot",
+    "aspartate aminotransferase"
+   ]
+  },
+  "bilirubin_total": {
+   "names": [
+    "total bilirubin",
+    "bilirubin total",
+    "bilirubin t"
+   ]
+  },
+  "bilirubin_direct": {
+   "names": [
+    "direct bilirubin",
+    "bilirubin direct",
+    "bilirubin d"
+   ]
+  },
+  "creatinine": {
+   "names": [
+    "creatinine",
+    "serum creatinine",
+    "كرياتينين"
+   ]
+  },
+  "urea": {
+   "names": [
+    "urea",
+    "blood urea"
+   ]
+  },
+  "bun": {
+   "names": [
+    "bun",
+    "blood urea nitrogen"
+   ]
+  },
+  "uric_acid": {
+   "names": [
+    "uric acid",
+    "urate"
+   ]
+  },
+  "tsh": {
+   "names": [
+    "tsh",
+    "thyroid stimulating hormone"
+   ]
+  },
+  "free_t4": {
+   "names": [
+    "free t4",
+    "ft4",
+    "t4 free",
+    "free thyroxine"
+   ]
+  },
+  "vitamin_d": {
+   "names": [
+    "vitamin d",
+    "25 oh vitamin d",
+    "vitamin d 25 oh",
+    "25 hydroxy vitamin d",
+    "فيتامين د"
+   ]
+  },
+  "vitamin_b12": {
+   "names": [
+    "vitamin b12",
+    "b12",
+    "cobalamin"
+   ]
+  },
+  "ferritin": {
+   "names": [
+    "ferritin"
+   ]
+  },
+  "serum_iron": {
+   "names": [
+    "serum iron"
+   ]
+  },
+  "prolactin": {
+   "names": [
+    "prolactin",
+    "prl"
+   ]
+  },
+  "beta_hcg": {
+   "names": [
+    "beta hcg",
+    "b hcg",
+    "hcg quantitative"
+   ]
+  },
+  "neutrophils_pct": {
+   "names": [
+    "neutrophils",
+    "neutrophil",
+    "neutrophilic"
+   ],
+   "units": [
+    "%"
+   ]
+  },
+  "neutrophils_abs": {
+   "names": [
+    "neutrophils",
+    "neutrophil",
+    "neutrophilic"
+   ],
+   "units_not": [
+    "%"
+   ]
+  },
+  "lymphocytes_pct": {
+   "names": [
+    "lymphocytes",
+    "lymphocyte"
+   ],
+   "units": [
+    "%"
+   ]
+  },
+  "lymphocytes_abs": {
+   "names": [
+    "lymphocytes",
+    "lymphocyte"
+   ],
+   "units_not": [
+    "%"
+   ]
+  },
+  "monocytes_pct": {
+   "names": [
+    "monocytes",
+    "monocyte"
+   ],
+   "units": [
+    "%"
+   ]
+  },
+  "monocytes_abs": {
+   "names": [
+    "monocytes",
+    "monocyte"
+   ],
+   "units_not": [
+    "%"
+   ]
+  },
+  "eosinophils_pct": {
+   "names": [
+    "eosinophils",
+    "eosinophil"
+   ],
+   "units": [
+    "%"
+   ]
+  },
+  "eosinophils_abs": {
+   "names": [
+    "eosinophils",
+    "eosinophil"
+   ],
+   "units_not": [
+    "%"
+   ]
+  },
+  "basophils_pct": {
+   "names": [
+    "basophils",
+    "basophil"
+   ],
+   "units": [
+    "%"
+   ]
+  },
+  "basophils_abs": {
+   "names": [
+    "basophils",
+    "basophil"
+   ],
+   "units_not": [
+    "%"
+   ]
+  }
+ },
+ "exams": {
+  "cbc": {
+   "kind": "laboratory",
+   "label": "صورة دم كاملة (CBC)",
+   "names": [
+    "صورة دم كاملة (CBC)",
+    "صورة دم كاملة",
+    "CBC",
+    "complete blood count",
+    "complete blood picture",
+    "صورة دم",
+    "صورة الدم"
+   ],
+   "tests": [
+    "hemoglobin",
+    "rbc",
+    "hematocrit",
+    "mcv",
+    "mch",
+    "mchc",
+    "rdw",
+    "wbc",
+    "platelets",
+    "neutrophils_pct",
+    "neutrophils_abs",
+    "lymphocytes_pct",
+    "lymphocytes_abs",
+    "monocytes_pct",
+    "monocytes_abs",
+    "eosinophils_pct",
+    "eosinophils_abs",
+    "basophils_pct",
+    "basophils_abs"
+   ]
+  },
+  "esr": {
+   "kind": "laboratory",
+   "label": "سرعة الترسيب (ESR)",
+   "names": [
+    "سرعة الترسيب (ESR)",
+    "سرعة الترسيب",
+    "ESR",
+    "erythrocyte sedimentation rate"
+   ],
+   "tests": [
+    "esr"
+   ]
+  },
+  "pt_inr": {
+   "kind": "laboratory",
+   "label": "زمن وحالة السيولة (PT / INR)",
+   "names": [
+    "زمن وحالة السيولة (PT / INR)",
+    "زمن وحالة السيولة",
+    "PT / INR",
+    "PT",
+    "INR",
+    "prothrombin time",
+    "international normalized ratio",
+    "زمن البروثرومبين",
+    "pt",
+    "inr"
+   ],
+   "tests": [
+    "pt",
+    "inr"
+   ]
+  },
+  "crp": {
+   "kind": "laboratory",
+   "label": "بروتين التفاعل C-النشط (CRP)",
+   "names": [
+    "بروتين التفاعل C-النشط (CRP)",
+    "بروتين التفاعل C-النشط",
+    "CRP",
+    "c reactive protein",
+    "c-reactive protein"
+   ],
+   "tests": [
+    "crp"
+   ]
+  },
+  "hba1c": {
+   "kind": "laboratory",
+   "label": "السكر التراكمي (HbA1c)",
+   "names": [
+    "السكر التراكمي (HbA1c)",
+    "السكر التراكمي",
+    "HbA1c",
+    "glycated hemoglobin",
+    "glycosylated hemoglobin",
+    "hemoglobin a1c",
+    "a1c"
+   ],
+   "tests": [
+    "hba1c"
+   ]
+  },
+  "fasting_blood_glucose": {
+   "kind": "laboratory",
+   "label": "سكر صائم (Fasting Blood Glucose)",
+   "names": [
+    "سكر صائم (Fasting Blood Glucose)",
+    "سكر صائم",
+    "Fasting Blood Glucose",
+    "fasting blood sugar",
+    "fasting glucose",
+    "fbs",
+    "sugar fasting",
+    "سكر صايم"
+   ],
+   "tests": [
+    "glucose_fasting"
+   ]
+  },
+  "lipid_profile": {
+   "kind": "laboratory",
+   "label": "تحليل الدهون الشامل (Lipid Profile)",
+   "names": [
+    "تحليل الدهون الشامل (Lipid Profile)",
+    "تحليل الدهون الشامل",
+    "Lipid Profile",
+    "lipid",
+    "cholesterol",
+    "الدهون"
+   ],
+   "tests": [
+    "cholesterol_total",
+    "triglycerides",
+    "hdl",
+    "ldl"
+   ]
+  },
+  "triglycerides": {
+   "kind": "laboratory",
+   "label": "الدهون الثلاثية (Triglycerides)",
+   "names": [
+    "الدهون الثلاثية (Triglycerides)",
+    "الدهون الثلاثية",
+    "Triglycerides",
+    "triglyceride"
+   ],
+   "tests": [
+    "triglycerides"
+   ]
+  },
+  "hdl": {
+   "kind": "laboratory",
+   "label": "الكوليسترول النافع (HDL)",
+   "names": [
+    "الكوليسترول النافع (HDL)",
+    "الكوليسترول النافع",
+    "HDL",
+    "hdl cholesterol",
+    "high density lipoprotein"
+   ],
+   "tests": [
+    "hdl"
+   ]
+  },
+  "ldl": {
+   "kind": "laboratory",
+   "label": "الكوليسترول الضار (LDL)",
+   "names": [
+    "الكوليسترول الضار (LDL)",
+    "الكوليسترول الضار",
+    "LDL",
+    "ldl cholesterol",
+    "low density lipoprotein"
+   ],
+   "tests": [
+    "ldl"
+   ]
+  },
+  "alt_ast": {
+   "kind": "laboratory",
+   "label": "إنزيمات الكبد (ALT / AST)",
+   "names": [
+    "إنزيمات الكبد (ALT / AST)",
+    "إنزيمات الكبد",
+    "ALT / AST",
+    "ALT",
+    "AST",
+    "sgpt",
+    "sgot",
+    "liver enzymes",
+    "liver function",
+    "وظائف الكبد"
+   ],
+   "tests": [
+    "alt",
+    "ast"
+   ]
+  },
+  "bilirubin_total_direct": {
+   "kind": "laboratory",
+   "label": "الصفراء بالدم (Bilirubin Total & Direct)",
+   "names": [
+    "الصفراء بالدم (Bilirubin Total & Direct)",
+    "الصفراء بالدم",
+    "Bilirubin Total & Direct",
+    "Bilirubin Total",
+    "Direct",
+    "bilirubin",
+    "بيليروبين",
+    "الصفراء"
+   ],
+   "tests": [
+    "bilirubin_total",
+    "bilirubin_direct"
+   ]
+  },
+  "creatinine": {
+   "kind": "laboratory",
+   "label": "وظائف الكلى - الكرياتينين (Creatinine)",
+   "names": [
+    "وظائف الكلى - الكرياتينين (Creatinine)",
+    "وظائف الكلى - الكرياتينين",
+    "Creatinine",
+    "كرياتينين",
+    "وظائف الكلى",
+    "kidney function",
+    "renal function"
+   ],
+   "tests": [
+    "creatinine"
+   ]
+  },
+  "urea_bun": {
+   "kind": "laboratory",
+   "label": "وظائف الكلى - البولينا (Urea / BUN)",
+   "names": [
+    "وظائف الكلى - البولينا (Urea / BUN)",
+    "وظائف الكلى - البولينا",
+    "Urea / BUN",
+    "Urea",
+    "BUN",
+    "urea",
+    "blood urea nitrogen",
+    "بولينا",
+    "البولينا"
+   ],
+   "tests": [
+    "urea",
+    "bun"
+   ]
+  },
+  "uric_acid": {
+   "kind": "laboratory",
+   "label": "حامض البوليك / النقرس (Uric Acid)",
+   "names": [
+    "حامض البوليك / النقرس (Uric Acid)",
+    "حامض البوليك / النقرس",
+    "Uric Acid",
+    "urate",
+    "حمض اليوريك",
+    "حامض البوليك"
+   ],
+   "tests": [
+    "uric_acid"
+   ]
+  },
+  "tsh": {
+   "kind": "laboratory",
+   "label": "هرمون الغدة الدرقية (TSH)",
+   "names": [
+    "هرمون الغدة الدرقية (TSH)",
+    "هرمون الغدة الدرقية",
+    "TSH",
+    "thyroid stimulating hormone",
+    "thyrotropin"
+   ],
+   "tests": [
+    "tsh"
+   ]
+  },
+  "free_t4": {
+   "kind": "laboratory",
+   "label": "هرمون الغدة الدرقية الحر (Free T4)",
+   "names": [
+    "هرمون الغدة الدرقية الحر (Free T4)",
+    "هرمون الغدة الدرقية الحر",
+    "Free T4",
+    "ft4",
+    "free thyroxine",
+    "thyroxine"
+   ],
+   "tests": [
+    "free_t4"
+   ]
+  },
+  "vitamin_d_25_oh": {
+   "kind": "laboratory",
+   "label": "فيتامين د (Vitamin D - 25-OH)",
+   "names": [
+    "فيتامين د (Vitamin D - 25-OH)",
+    "فيتامين د",
+    "Vitamin D - 25-OH",
+    "vitamin d",
+    "25 hydroxy",
+    "25-hydroxy",
+    "25 oh",
+    "calcidiol"
+   ],
+   "tests": [
+    "vitamin_d"
+   ]
+  },
+  "vitamin_b12": {
+   "kind": "laboratory",
+   "label": "فيتامين ب12 (Vitamin B12)",
+   "names": [
+    "فيتامين ب12 (Vitamin B12)",
+    "فيتامين ب12",
+    "Vitamin B12",
+    "b12",
+    "cobalamin",
+    "فيتامين b12"
+   ],
+   "tests": [
+    "vitamin_b12"
+   ]
+  },
+  "ferritin": {
+   "kind": "laboratory",
+   "label": "مخزون الحديد (Ferritin)",
+   "names": [
+    "مخزون الحديد (Ferritin)",
+    "مخزون الحديد",
+    "Ferritin"
+   ],
+   "tests": [
+    "ferritin"
+   ]
+  },
+  "serum_iron": {
+   "kind": "laboratory",
+   "label": "نسبة الحديد بالدم (Serum Iron)",
+   "names": [
+    "نسبة الحديد بالدم (Serum Iron)",
+    "نسبة الحديد بالدم",
+    "Serum Iron",
+    "iron",
+    "الحديد"
+   ],
+   "tests": [
+    "serum_iron"
+   ]
+  },
+  "prolactin": {
+   "kind": "laboratory",
+   "label": "هرمون الحليب / البرولاكتين (Prolactin)",
+   "names": [
+    "هرمون الحليب / البرولاكتين (Prolactin)",
+    "هرمون الحليب / البرولاكتين",
+    "Prolactin",
+    "prl",
+    "برولاكتين"
+   ],
+   "tests": [
+    "prolactin"
+   ]
+  },
+  "urine_analysis": {
+   "kind": "laboratory",
+   "label": "تحليل بول كامل (Urine Analysis)",
+   "names": [
+    "تحليل بول كامل (Urine Analysis)",
+    "تحليل بول كامل",
+    "Urine Analysis",
+    "urine",
+    "urinalysis",
+    "urine examination",
+    "بول"
+   ],
+   "tests": []
+  },
+  "stool_analysis": {
+   "kind": "laboratory",
+   "label": "تحليل براز كامل (Stool Analysis)",
+   "names": [
+    "تحليل براز كامل (Stool Analysis)",
+    "تحليل براز كامل",
+    "Stool Analysis",
+    "stool",
+    "faeces",
+    "feces",
+    "براز"
+   ],
+   "tests": []
+  },
+  "hcv_ab": {
+   "kind": "laboratory",
+   "label": "فحص فيروس سي (HCV Ab)",
+   "names": [
+    "فحص فيروس سي (HCV Ab)",
+    "فحص فيروس سي",
+    "HCV Ab",
+    "hcv",
+    "hepatitis c",
+    "anti hcv",
+    "فيروس سي"
+   ],
+   "tests": []
+  },
+  "hbsag": {
+   "kind": "laboratory",
+   "label": "فحص فيروس بي (HBsAg)",
+   "names": [
+    "فحص فيروس بي (HBsAg)",
+    "فحص فيروس بي",
+    "HBsAg",
+    "hbsag",
+    "hepatitis b",
+    "hbs ag",
+    "australia antigen",
+    "فيروس بي"
+   ],
+   "tests": []
+  },
+  "culture_sensitivity": {
+   "kind": "laboratory",
+   "label": "مزرعة وحساسية (Culture & Sensitivity)",
+   "names": [
+    "مزرعة وحساسية (Culture & Sensitivity)",
+    "مزرعة وحساسية",
+    "Culture & Sensitivity",
+    "Culture",
+    "Sensitivity",
+    "culture",
+    "sensitivity",
+    "antibiotic",
+    "مزرعة",
+    "حساسية"
+   ],
+   "tests": []
+  },
+  "beta_hcg_quantitative": {
+   "kind": "laboratory",
+   "label": "تحليل حمل بالدم الرقمي (Beta-hCG Quantitative)",
+   "names": [
+    "تحليل حمل بالدم الرقمي (Beta-hCG Quantitative)",
+    "تحليل حمل بالدم الرقمي",
+    "Beta-hCG Quantitative",
+    "hcg",
+    "beta hcg",
+    "b hcg",
+    "pregnancy",
+    "حمل"
+   ],
+   "tests": [
+    "beta_hcg"
+   ]
+  },
+  "hcg_qualitative": {
+   "kind": "laboratory",
+   "label": "تحليل حمل بالدم كيفي (hCG Qualitative)",
+   "names": [
+    "تحليل حمل بالدم كيفي (hCG Qualitative)",
+    "تحليل حمل بالدم كيفي",
+    "hCG Qualitative",
+    "hcg",
+    "pregnancy test",
+    "pregnancy",
+    "حمل"
+   ],
+   "tests": []
+  },
+  "blood_group_rh_factor": {
+   "kind": "laboratory",
+   "label": "فصيلة الدم وعامل ريسوس (Blood Group & Rh Factor)",
+   "names": [
+    "فصيلة الدم وعامل ريسوس (Blood Group & Rh Factor)",
+    "فصيلة الدم وعامل ريسوس",
+    "Blood Group & Rh Factor",
+    "Blood Group",
+    "Rh Factor",
+    "blood group",
+    "abo",
+    "rh factor",
+    "rh",
+    "rhesus",
+    "فصيلة الدم",
+    "فصيله الدم"
+   ],
+   "tests": []
+  },
+  "indirect_coombs_test": {
+   "kind": "laboratory",
+   "label": "مسح الأجسام المضادة للريساس (Indirect Coombs Test)",
+   "names": [
+    "مسح الأجسام المضادة للريساس (Indirect Coombs Test)",
+    "مسح الأجسام المضادة للريساس",
+    "Indirect Coombs Test",
+    "coombs",
+    "antiglobulin",
+    "antibody screen",
+    "كومبس"
+   ],
+   "tests": []
+  },
+  "gtt_glucose_tolerance_test": {
+   "kind": "laboratory",
+   "label": "تحليل السكر أثناء الحمل (GTT - Glucose Tolerance Test)",
+   "names": [
+    "تحليل السكر أثناء الحمل (GTT - Glucose Tolerance Test)",
+    "تحليل السكر أثناء الحمل",
+    "GTT - Glucose Tolerance Test",
+    "glucose tolerance",
+    "ogtt",
+    "gtt",
+    "glucose challenge"
+   ],
+   "tests": []
+  },
+  "urine_protein_albumin": {
+   "kind": "laboratory",
+   "label": "فحص البول والزلال للحامل (Urine Protein / Albumin)",
+   "names": [
+    "فحص البول والزلال للحامل (Urine Protein / Albumin)",
+    "فحص البول والزلال للحامل",
+    "Urine Protein / Albumin",
+    "Urine Protein",
+    "Albumin",
+    "protein",
+    "albumin",
+    "urine",
+    "زلال",
+    "بروتين"
+   ],
+   "tests": []
+  },
+  "torch_panel": {
+   "kind": "laboratory",
+   "label": "مجموعة تحاليل تورش للمعديات (TORCH Panel)",
+   "names": [
+    "مجموعة تحاليل تورش للمعديات (TORCH Panel)",
+    "مجموعة تحاليل تورش للمعديات",
+    "TORCH Panel",
+    "torch",
+    "toxoplasma",
+    "rubella",
+    "cmv",
+    "cytomegalovirus",
+    "herpes",
+    "hsv"
+   ],
+   "tests": []
+  },
+  "toxoplasma_igg_igm": {
+   "kind": "laboratory",
+   "label": "فحص داء القطط / التوكسبلازما (Toxoplasma IgG / IgM)",
+   "names": [
+    "فحص داء القطط / التوكسبلازما (Toxoplasma IgG / IgM)",
+    "فحص داء القطط / التوكسبلازما",
+    "Toxoplasma IgG / IgM",
+    "Toxoplasma IgG",
+    "IgM",
+    "toxoplasma",
+    "toxo",
+    "التوكسوبلازما",
+    "توكسوبلازما"
+   ],
+   "tests": []
+  },
+  "rubella_igg_igm": {
+   "kind": "laboratory",
+   "label": "فحص الحصبة الألمانية (Rubella IgG / IgM)",
+   "names": [
+    "فحص الحصبة الألمانية (Rubella IgG / IgM)",
+    "فحص الحصبة الألمانية",
+    "Rubella IgG / IgM",
+    "Rubella IgG",
+    "IgM",
+    "rubella",
+    "german measles",
+    "الحصبة الألمانية",
+    "روبيلا"
+   ],
+   "tests": []
+  },
+  "double_triple_screen_test": {
+   "kind": "laboratory",
+   "label": "الفحص الثنائي/الثلاثي لتشوهات الجنين (Double / Triple Screen Test)",
+   "names": [
+    "الفحص الثنائي/الثلاثي لتشوهات الجنين (Double / Triple Screen Test)",
+    "الفحص الثنائي/الثلاثي لتشوهات الجنين",
+    "Double / Triple Screen Test",
+    "Double",
+    "Triple Screen Test",
+    "double marker",
+    "triple marker",
+    "triple screen",
+    "double screen",
+    "afp",
+    "estriol",
+    "pappa",
+    "papp a",
+    "inhibin",
+    "hcg"
+   ],
+   "tests": []
+  },
+  "nipt_non_invasive_prenatal_testing": {
+   "kind": "laboratory",
+   "label": "فحص الحمض النووي للجنين بالدم (NIPT - Non-Invasive Prenatal Testing)",
+   "names": [
+    "فحص الحمض النووي للجنين بالدم (NIPT - Non-Invasive Prenatal Testing)",
+    "فحص الحمض النووي للجنين بالدم",
+    "NIPT - Non-Invasive Prenatal Testing",
+    "nipt",
+    "non invasive prenatal",
+    "cell free dna",
+    "cfdna",
+    "trisomy",
+    "down syndrome"
+   ],
+   "tests": []
+  },
+  "total_psa": {
+   "kind": "laboratory",
+   "label": "مستضد البروستاتا النوعي الكلي (Total PSA)",
+   "names": [
+    "مستضد البروستاتا النوعي الكلي (Total PSA)",
+    "مستضد البروستاتا النوعي الكلي",
+    "Total PSA",
+    "psa",
+    "prostate specific antigen",
+    "prostate"
+   ],
+   "tests": []
+  },
+  "free_psa": {
+   "kind": "laboratory",
+   "label": "مستضد البروستاتا النوعي الحر (Free PSA)",
+   "names": [
+    "مستضد البروستاتا النوعي الحر (Free PSA)",
+    "مستضد البروستاتا النوعي الحر",
+    "Free PSA",
+    "psa",
+    "free psa",
+    "prostate"
+   ],
+   "tests": []
+  },
+  "total_testosterone": {
+   "kind": "laboratory",
+   "label": "هرمون الذكورة الكلي (Total Testosterone)",
+   "names": [
+    "هرمون الذكورة الكلي (Total Testosterone)",
+    "هرمون الذكورة الكلي",
+    "Total Testosterone",
+    "testosterone",
+    "تستوستيرون"
+   ],
+   "tests": []
+  },
+  "free_testosterone": {
+   "kind": "laboratory",
+   "label": "هرمون الذكورة الحر (Free Testosterone)",
+   "names": [
+    "هرمون الذكورة الحر (Free Testosterone)",
+    "هرمون الذكورة الحر",
+    "Free Testosterone",
+    "testosterone",
+    "free testosterone",
+    "تستوستيرون"
+   ],
+   "tests": []
+  },
+  "fsh": {
+   "kind": "laboratory",
+   "label": "الهرمون المنشط للحوصلة (FSH)",
+   "names": [
+    "الهرمون المنشط للحوصلة (FSH)",
+    "الهرمون المنشط للحوصلة",
+    "FSH",
+    "follicle stimulating hormone"
+   ],
+   "tests": []
+  },
+  "lh": {
+   "kind": "laboratory",
+   "label": "الهرمون الملوتن (LH)",
+   "names": [
+    "الهرمون الملوتن (LH)",
+    "الهرمون الملوتن",
+    "LH",
+    "luteinizing hormone"
+   ],
+   "tests": []
+  },
+  "estradiol_e2": {
+   "kind": "laboratory",
+   "label": "هرمون الاستراديول (Estradiol - E2)",
+   "names": [
+    "هرمون الاستراديول (Estradiol - E2)",
+    "هرمون الاستراديول",
+    "Estradiol - E2",
+    "estradiol",
+    "oestradiol",
+    "e2"
+   ],
+   "tests": []
+  },
+  "semen_analysis": {
+   "kind": "laboratory",
+   "label": "تحليل السائل المنوي الكامل (Semen Analysis)",
+   "names": [
+    "تحليل السائل المنوي الكامل (Semen Analysis)",
+    "تحليل السائل المنوي الكامل",
+    "Semen Analysis",
+    "semen",
+    "sperm",
+    "spermatozoa",
+    "سائل منوي",
+    "حيوانات منوية"
+   ],
+   "tests": []
+  },
+  "x_ray": {
+   "kind": "radiology",
+   "label": "أشعة عادية / سينية (X-Ray)",
+   "names": [
+    "أشعة عادية / سينية (X-Ray)",
+    "أشعة عادية / سينية",
+    "X-Ray",
+    "x-ray",
+    "xray",
+    "x ray",
+    "radiograph",
+    "plain film",
+    "سينية",
+    "أشعة سينية",
+    "اشعة عادية",
+    "أشعة عادية"
+   ],
+   "tests": []
+  },
+  "ultrasound": {
+   "kind": "radiology",
+   "label": "موجات فوق صوتية / سونار (Ultrasound)",
+   "names": [
+    "موجات فوق صوتية / سونار (Ultrasound)",
+    "موجات فوق صوتية / سونار",
+    "Ultrasound",
+    "ultrasound",
+    "sonar",
+    "sonography",
+    "sonogram",
+    "سونار",
+    "موجات فوق صوتية"
+   ],
+   "tests": []
+  },
+  "color_doppler": {
+   "kind": "radiology",
+   "label": "دوبلر ملون (Color Doppler)",
+   "names": [
+    "دوبلر ملون (Color Doppler)",
+    "دوبلر ملون",
+    "Color Doppler",
+    "doppler",
+    "color doppler",
+    "دوبلر"
+   ],
+   "tests": []
+  },
+  "ct_scan": {
+   "kind": "radiology",
+   "label": "أشعة مقطعية (CT Scan)",
+   "names": [
+    "أشعة مقطعية (CT Scan)",
+    "أشعة مقطعية",
+    "CT Scan",
+    "ct",
+    "ct scan",
+    "computed tomography",
+    "cat scan",
+    "مقطعية"
+   ],
+   "tests": []
+  },
+  "mri": {
+   "kind": "radiology",
+   "label": "رنين مغناطيسي (MRI)",
+   "names": [
+    "رنين مغناطيسي (MRI)",
+    "رنين مغناطيسي",
+    "MRI",
+    "mri",
+    "magnetic resonance",
+    "رنين"
+   ],
+   "tests": []
+  },
+  "mammogram": {
+   "kind": "radiology",
+   "label": "ماموجرام / أشعة الثدي (Mammogram)",
+   "names": [
+    "ماموجرام / أشعة الثدي (Mammogram)",
+    "ماموجرام / أشعة الثدي",
+    "Mammogram",
+    "mammogram",
+    "mammography",
+    "mammo",
+    "ماموجرام",
+    "الثدي"
+   ],
+   "tests": []
+  },
+  "echocardiogram": {
+   "kind": "radiology",
+   "label": "إيكو / موجات على القلب (Echocardiogram)",
+   "names": [
+    "إيكو / موجات على القلب (Echocardiogram)",
+    "إيكو / موجات على القلب",
+    "Echocardiogram",
+    "echocardiogram",
+    "echocardiography",
+    "echo",
+    "cardiac ultrasound",
+    "إيكو",
+    "ايكو",
+    "موجات على القلب"
+   ],
+   "tests": []
+  },
+  "pet_bone_scan": {
+   "kind": "radiology",
+   "label": "مسح ذري (PET / Bone Scan)",
+   "names": [
+    "مسح ذري (PET / Bone Scan)",
+    "مسح ذري",
+    "PET / Bone Scan",
+    "PET",
+    "Bone Scan",
+    "pet",
+    "pet ct",
+    "bone scan",
+    "scintigraphy",
+    "nuclear medicine",
+    "مسح نووي"
+   ],
+   "tests": []
+  },
+  "fluoroscopy_contrast": {
+   "kind": "radiology",
+   "label": "أشعة بالصبغة (Fluoroscopy / Contrast)",
+   "names": [
+    "أشعة بالصبغة (Fluoroscopy / Contrast)",
+    "أشعة بالصبغة",
+    "Fluoroscopy / Contrast",
+    "Fluoroscopy",
+    "Contrast",
+    "fluoroscopy",
+    "contrast",
+    "barium",
+    "swallow",
+    "enema",
+    "angiography",
+    "صبغة",
+    "باريوم"
+   ],
+   "tests": []
+  },
+  "dexa_scan": {
+   "kind": "radiology",
+   "label": "قياس هشاشة عظام (DEXA Scan)",
+   "names": [
+    "قياس هشاشة عظام (DEXA Scan)",
+    "قياس هشاشة عظام",
+    "DEXA Scan",
+    "dexa",
+    "dxa",
+    "bone density",
+    "bone mineral density",
+    "densitometry",
+    "هشاشة العظام",
+    "كثافة العظام"
+   ],
+   "tests": []
+  }
+ }
+}

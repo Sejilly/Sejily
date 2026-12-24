@@ -4,3 +4,4 @@ __pycache__/
 .env
 .pytest_cache/
 f7_service/data/local_samples/
+f7_service/docs
