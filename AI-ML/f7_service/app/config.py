@@ -1,7 +1,7 @@
 """Application settings, loaded from environment variables / .env (prefix F7_)."""
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     service_name: str = "sejily-f7-ai"
     contract_version: str = "0.2"
-    prompt_version: str = "p-0.2"
+    prompt_version: str = "p-0.4"
     dictionary_version: str = "d-0.1"
     log_level: str = "INFO"
     api_key: str = ""
@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     # Threshold for text-layer PDFs; OCR uses its own when set, otherwise this one.
     low_confidence_threshold: float = Field(default=0.80, ge=0, le=1,
                                             validation_alias="LOW_CONFIDENCE_THRESHOLD")
+    # pypdf often garbles Arabic (reversed / presentation-form letters). If more than this share of
+    # the letters in a text layer is Arabic, the PDF is read visually by Gemini instead.
+    # 1.0 disables the rule (always trust the text layer).
+    text_layer_arabic_max_share: float = Field(
+        default=0.10, ge=0, le=1, validation_alias="TEXT_LAYER_ARABIC_MAX_SHARE")
     low_confidence_threshold_ocr: float | None = Field(
         default=None, ge=0, le=1, validation_alias="LOW_CONFIDENCE_THRESHOLD_OCR")
     # Gemini reports no OCR confidence: this fixed prior is NOT a measurement.
@@ -58,6 +63,12 @@ class Settings(BaseSettings):
     ocr_min_text_chars: int = Field(default=30, ge=1, validation_alias="OCR_MIN_TEXT_CHARS")
     poppler_path: str | None = Field(default=None, validation_alias="POPPLER_PATH")
     tesseract_cmd: str | None = Field(default=None, validation_alias="F7_TESSERACT_CMD")
+
+    @field_validator("low_confidence_threshold_ocr", mode="before")
+    @classmethod
+    def _blank_means_unset(cls, value):
+        """`LOW_CONFIDENCE_THRESHOLD_OCR=` (empty) in .env means: use the general threshold."""
+        return None if isinstance(value, str) and not value.strip() else value
 
     def threshold_for(self, extraction_method: str) -> float:
         if extraction_method == "ocr" and self.low_confidence_threshold_ocr is not None:

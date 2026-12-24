@@ -9,7 +9,7 @@ from app.llm.client import LLMClient
 from app.schemas import RadiologyResult
 
 logger = logging.getLogger(__name__)
-PROMPT_PATH = Path(__file__).resolve().parents[1] / "llm" / "prompts" / "radiology_extract_p-0.1.txt"
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "llm" / "prompts" / "radiology_extract_p-0.2.txt"
 
 
 @dataclass
